@@ -1,0 +1,2775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Folio — Private Reading Vault</title>
+
+  <!-- iPad / iOS Add to Home Screen (PWA) Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Folio" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#FAF8F5" id="metaThemeColor" />
+
+  <!-- Inline SVG App Icon for iPad Home Screen -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231C1917'/%3E%3Cpath d='M48 44h36c12 0 22 8 22 20v74c-6-6-14-10-24-10H48V44z' fill='%23F59E0B' opacity='0.95'/%3E%3Cpath d='M132 44H96c-12 0-22 8-22 20v74c6-6 14-10 24-10h34V44z' fill='%23FEF3C7' opacity='0.95'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231C1917'/%3E%3Cpath d='M16 15h13c4.5 0 8 3 8 7.5V50c-2.2-2.2-5.2-3.5-9-3.5H16V15z' fill='%23F59E0B'/%3E%3Cpath d='M48 15H35c-4.5 0-8 3-8 7.5V50c2.2-2.2 5.2-3.5 9-3.5h12V15z' fill='%23FEF3C7'/%3E%3C/svg%3E" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <!-- PDF.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    :root {
+      --bg-app: #FAF8F5;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F3EFEA;
+      --border-color: #E7E2DA;
+      --text-primary: #1C1917;
+      --text-secondary: #57534E;
+      --text-muted: #78716C;
+      --accent: #B45309;
+      --accent-soft: #FEF3C7;
+      --accent-hover: #92400E;
+    }
+
+    [data-theme="sepia"] {
+      --bg-app: #F4ECD8;
+      --bg-surface: #FBF6E9;
+      --bg-subtle: #EAE0C8;
+      --border-color: #DDD0B4;
+      --text-primary: #3B2F20;
+      --text-secondary: #5F4E3A;
+      --text-muted: #826E56;
+      --accent: #9A3412;
+      --accent-soft: #FDE68A;
+      --accent-hover: #7C2D12;
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #121110;
+      --bg-surface: #1C1A18;
+      --bg-subtle: #262320;
+      --border-color: #332F2B;
+      --text-primary: #F5F2ED;
+      --text-secondary: #BDB6AC;
+      --text-muted: #8C857B;
+      --accent: #F59E0B;
+      --accent-soft: #3B2B12;
+      --accent-hover: #D97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .font-serif-editorial {
+      font-family: 'Newsreader', Georgia, serif;
+    }
+
+    .surface {
+      background-color: var(--bg-surface);
+      border-color: var(--border-color);
+    }
+
+    .subtle {
+      background-color: var(--bg-subtle);
+      border-color: var(--border-color);
+    }
+
+    .text-main { color: var(--text-primary); }
+    .text-sub { color: var(--text-secondary); }
+    .text-muted-c { color: var(--text-muted); }
+
+    .btn-accent {
+      background-color: var(--accent);
+      color: #FFFFFF;
+    }
+    .btn-accent:hover {
+      background-color: var(--accent-hover);
+    }
+
+    [data-theme="dark"] .btn-accent {
+      color: #1C1917;
+    }
+
+    /* PDF Reader Canvas Modes */
+    .pdf-mode-light canvas {
+      filter: none;
+    }
+    .pdf-mode-sepia canvas {
+      filter: sepia(0.32) contrast(0.95) brightness(0.97);
+    }
+    .pdf-mode-dark canvas {
+      filter: invert(0.88) hue-rotate(180deg) contrast(0.92);
+    }
+
+    /* Immersive HUD Hide Transitions */
+    .hud-bar {
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+    .hud-hidden-top {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .hud-hidden-bottom {
+      transform: translateY(100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Custom Range Slider */
+    input[type="range"].folio-range {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-color);
+      outline: none;
+    }
+    input[type="range"].folio-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Book spine shadow */
+    .book-cover {
+      box-shadow: inset 6px 0 10px rgba(0, 0, 0, 0.14), 0 6px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Smooth scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 999px; }
+
+    /* PIN shake animation */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease-in-out;
+    }
+  </style>
+</head>
+<body data-theme="light">
+
+  <!-- ==================== PIN LOCK SCREEN ==================== -->
+  <div id="pinLockScreen" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center p-6 backdrop-blur-xl" style="background-color: var(--bg-app);">
+    <div class="w-full max-w-xs text-center">
+      <div class="mx-auto mb-5 w-14 h-14 rounded-2xl flex items-center justify-center shadow-md" style="background-color: var(--text-primary); color: var(--bg-app);">
+        <i data-lucide="lock" class="w-7 h-7"></i>
+      </div>
+      <h1 class="font-serif-editorial text-2xl font-semibold text-main mb-1">Folio is Locked</h1>
+      <p class="text-sm text-sub mb-6">Enter your 4-digit passcode to open your private library.</p>
+
+      <div id="pinDots" class="flex items-center justify-center gap-4 mb-3">
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 transition-all" style="border-color: var(--text-muted);"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 transition-all" style="border-color: var(--text-muted);"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 transition-all" style="border-color: var(--text-muted);"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 transition-all" style="border-color: var(--text-muted);"></span>
+      </div>
+      <p id="pinErrorMsg" class="text-xs text-red-500 h-5 mb-4"></p>
+
+      <div class="grid grid-cols-3 gap-3 max-w-[240px] mx-auto">
+        <button type="button" data-pin="1" class="pin-key h-14 rounded-2xl surface border text-xl font-semibold text-main hover:opacity-80 active:scale-95 transition">1</button>
+        <button type="button" data-pin="2" class="pin-key h-14 rounded-2xl surface border text-xl font-semibold text-main hover:opacity-80 active:scale-95 transition">2</button>
+        <button type="button" data-pin="3" class="pin-key h-14 rounded-2xl surface border text-xl font-semibold text-main hover:opacity-80 active:scale-95 transition">3</button>
+        <button type="button" data-pin="4" class="pin-key h-14 rounded-2xl surface border text-xl font-semibold text-main hover:opacity-80 active:scale-95 transition">4</button>
+        <button type="button" data-pin="5" class="pin-key h-14 rounded-2xl surface border text-xl font-semibold text-main hover:opacity-80 active:scale-95 transition">5</button>
+        <button type="button" data-pin="6" class="pin-key h-14 rounded-2xl surface border text-xl font-semibold text-main hover:opacity-80 active:scale-95 transition">6</button>
+        <button type="button" data-pin="7" class="pin-key h-14 rounded-2xl surface border text-xl font-semibold text-main hover:opacity-80 active:scale-95 transition">7</button>
+        <button type="button" data-pin="8" class="pin-key h-14 rounded-2xl surface border text-xl font-semibold text-main hover:opacity-80 active:scale-95 transition">8</button>
+        <button type="button" data-pin="9" class="pin-key h-14 rounded-2xl surface border text-xl font-semibold text-main hover:opacity-80 active:scale-95 transition">9</button>
+        <button type="button" id="pinClearBtn" class="h-14 rounded-2xl text-xs font-medium text-muted-c hover:text-main transition">Clear</button>
+        <button type="button" data-pin="0" class="pin-key h-14 rounded-2xl surface border text-xl font-semibold text-main hover:opacity-80 active:scale-95 transition">0</button>
+        <button type="button" id="pinBackBtn" class="h-14 rounded-2xl flex items-center justify-center text-sub hover:text-main transition" aria-label="Backspace">
+          <i data-lucide="delete" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LIBRARY VIEW ==================== -->
+  <div id="libraryView" class="min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="sticky top-0 z-30 border-b backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg-app) 88%, transparent); border-color: var(--border-color);">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm" style="background-color: var(--text-primary); color: var(--bg-app);">
+            <i data-lucide="book-open" class="w-5 h-5"></i>
+          </div>
+          <div class="truncate">
+            <h1 class="font-serif-editorial text-xl font-semibold leading-tight text-main truncate">Folio</h1>
+            <p class="text-[11px] text-muted-c leading-none hidden sm:block">Private Reading Vault</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- Theme cycle button -->
+          <button id="themeCycleBtn" type="button" title="Switch Theme (Light / Sepia / Dark)" class="h-10 w-10 rounded-xl surface border flex items-center justify-center text-sub hover:text-main transition">
+            <i id="themeIcon" data-lucide="sun" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Lock / PIN button -->
+          <button id="lockHeaderBtn" type="button" title="Privacy Lock" class="h-10 px-3 rounded-xl surface border flex items-center gap-1.5 text-sm font-medium text-sub hover:text-main transition">
+            <i id="lockHeaderIcon" data-lucide="shield" class="w-4 h-4"></i>
+            <span id="lockHeaderLabel" class="hidden md:inline">Set PIN</span>
+          </button>
+
+          <!-- Settings & iPad Setup -->
+          <button id="settingsBtn" type="button" title="iPad Home Screen & Backup" class="h-10 px-3 rounded-xl surface border flex items-center gap-1.5 text-sm font-medium text-sub hover:text-main transition">
+            <i data-lucide="tablet" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">iPad &amp; Backup</span>
+          </button>
+
+          <!-- Add Book CTA -->
+          <button id="openAddModalBtn" type="button" class="h-10 px-3.5 sm:px-4 rounded-xl btn-accent font-medium text-sm flex items-center gap-1.5 shadow-sm transition active:scale-95">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Add Book</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <!-- Continue Reading Hero -->
+      <section id="continueReadingSection" class="hidden">
+        <div class="surface border rounded-2xl p-4 sm:p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center gap-5">
+          <div id="heroCoverWrap" class="w-24 h-32 sm:w-28 sm:h-36 rounded-xl shrink-0 overflow-hidden book-cover flex items-center justify-center"></div>
+          <div class="flex-1 min-w-0 w-full">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md" style="background-color: var(--accent-soft); color: var(--accent);">Continue Reading</span>
+              <span id="heroTypeBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-md subtle text-sub"></span>
+              <span id="heroLastRead" class="text-xs text-muted-c ml-auto"></span>
+            </div>
+            <h2 id="heroTitle" class="font-serif-editorial text-xl sm:text-2xl font-semibold text-main truncate"></h2>
+            <p id="heroAuthor" class="text-sm text-sub mb-4 truncate"></p>
+
+            <div class="flex items-center gap-3 mb-4">
+              <div class="flex-1 h-2 rounded-full overflow-hidden subtle">
+                <div id="heroProgressBar" class="h-full rounded-full transition-all duration-300" style="background-color: var(--accent); width: 0%;"></div>
+              </div>
+              <span id="heroProgressText" class="text-xs font-semibold text-main whitespace-nowrap"></span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button id="heroResumeBtn" type="button" class="h-10 px-5 rounded-xl btn-accent font-medium text-sm flex items-center gap-2 shadow-sm transition active:scale-95">
+                <i data-lucide="book-open-check" class="w-4 h-4"></i>
+                <span>Resume Where You Left Off</span>
+              </button>
+              <span id="heroBookmarkHint" class="text-xs text-muted-c"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Stats & Privacy Pill Row -->
+      <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="surface border rounded-xl p-3.5">
+          <p class="text-xs text-muted-c mb-0.5">Library Items</p>
+          <p id="statTotal" class="text-xl font-semibold text-main">0</p>
+        </div>
+        <div class="surface border rounded-xl p-3.5">
+          <p class="text-xs text-muted-c mb-0.5">In Progress</p>
+          <p id="statReading" class="text-xl font-semibold text-main">0</p>
+        </div>
+        <div class="surface border rounded-xl p-3.5">
+          <p class="text-xs text-muted-c mb-0.5">Finished</p>
+          <p id="statFinished" class="text-xl font-semibold text-main">0</p>
+        </div>
+        <div class="surface border rounded-xl p-3.5">
+          <p class="text-xs text-muted-c mb-0.5">Saved Bookmarks</p>
+          <p id="statBookmarks" class="text-xl font-semibold text-main">0</p>
+        </div>
+      </section>
+
+      <!-- Filter, Search & Sort Controls -->
+      <section class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div id="filterTabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+          <button type="button" data-filter="all" class="filter-tab h-9 px-3.5 rounded-xl text-sm font-medium whitespace-nowrap transition">All</button>
+          <button type="button" data-filter="pdf" class="filter-tab h-9 px-3.5 rounded-xl text-sm font-medium whitespace-nowrap transition">PDFs</button>
+          <button type="button" data-filter="link" class="filter-tab h-9 px-3.5 rounded-xl text-sm font-medium whitespace-nowrap transition">Web Links</button>
+          <button type="button" data-filter="reading" class="filter-tab h-9 px-3.5 rounded-xl text-sm font-medium whitespace-nowrap transition">Reading</button>
+          <button type="button" data-filter="finished" class="filter-tab h-9 px-3.5 rounded-xl text-sm font-medium whitespace-nowrap transition">Finished</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1 md:w-56">
+            <i data-lucide="search" class="w-4 h-4 text-muted-c absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="searchInput" type="text" placeholder="Search title, author, tag..." class="w-full h-9 pl-9 pr-3 rounded-xl surface border text-sm text-main placeholder:text-stone-400 focus:outline-none" />
+          </div>
+          <select id="sortSelect" class="h-9 px-3 rounded-xl surface border text-sm text-main focus:outline-none">
+            <option value="recent">Recently Read</option>
+            <option value="added">Date Added</option>
+            <option value="progress">Progress %</option>
+            <option value="title">Title A–Z</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Library Grid -->
+      <section id="libraryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></section>
+
+      <!-- Empty State -->
+      <section id="emptyState" class="hidden surface border rounded-2xl p-10 text-center">
+        <div class="w-12 h-12 rounded-2xl subtle mx-auto mb-3 flex items-center justify-center text-muted-c">
+          <i data-lucide="library" class="w-6 h-6"></i>
+        </div>
+        <h3 class="font-serif-editorial text-lg font-semibold text-main mb-1">No books match this view</h3>
+        <p class="text-sm text-sub mb-4">Upload a PDF or save an online book link to start tracking your progress privately.</p>
+        <button id="emptyAddBtn" type="button" class="h-10 px-4 rounded-xl btn-accent font-medium text-sm inline-flex items-center gap-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Add Your First Book</span>
+        </button>
+      </section>
+    </main>
+
+    <footer class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 border-t text-xs text-muted-c flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border-color);">
+      <span class="flex items-center gap-1.5">
+        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+        100% Private Local Storage — your PDFs, links, and progress stay on your device.
+      </span>
+      <span id="storageBadge">IndexedDB Active</span>
+    </footer>
+  </div>
+
+  <!-- ==================== PDF READER VIEW (MANGAFIRE-STYLE) ==================== -->
+  <div id="pdfReaderView" class="hidden fixed inset-0 z-40 flex flex-col" style="background-color: var(--bg-app);">
+    <!-- Brightness Dimmer Overlay -->
+    <div id="readerDimOverlay" class="pointer-events-none fixed inset-0 z-30 bg-black transition-opacity duration-150" style="opacity: 0;"></div>
+
+    <!-- Reader Top Bar (HUD) -->
+    <div id="pdfTopHud" class="hud-bar relative z-20 h-14 px-3 sm:px-5 border-b surface flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="pdfBackBtn" type="button" class="h-9 px-3 rounded-xl subtle text-sm font-medium text-main flex items-center gap-1.5 hover:opacity-80 transition shrink-0">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Library</span>
+        </button>
+        <div class="min-w-0">
+          <h2 id="pdfReaderTitle" class="text-sm font-semibold text-main truncate"></h2>
+          <p id="pdfSaveStatus" class="text-[11px] text-muted-c leading-none">Progress auto-saved</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Quick Mode Pill (Long Strip / Single / Double) -->
+        <button id="pdfQuickModeBtn" type="button" title="Switch Reading Mode (Long Strip / Single / Double)" class="h-9 px-2.5 rounded-xl surface border text-xs font-semibold text-main flex items-center gap-1.5 hover:opacity-80 transition">
+          <i data-lucide="scroll-text" class="w-4 h-4"></i>
+          <span id="pdfQuickModeLabel" class="hidden sm:inline">Long Strip</span>
+        </button>
+
+        <!-- Zoom Controls -->
+        <div class="hidden md:flex items-center surface border rounded-xl overflow-hidden">
+          <button id="pdfZoomOutBtn" type="button" class="h-9 w-8 flex items-center justify-center text-sub hover:text-main" title="Zoom Out">
+            <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+          </button>
+          <span id="pdfZoomLabel" class="px-2 text-xs font-medium text-main min-w-[46px] text-center">100%</span>
+          <button id="pdfZoomInBtn" type="button" class="h-9 w-8 flex items-center justify-center text-sub hover:text-main" title="Zoom In">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Reader Theme -->
+        <button id="pdfThemeBtn" type="button" title="Reader Theme (Paper / Sepia / Dark)" class="h-9 px-2.5 rounded-xl surface border text-xs font-medium text-sub hover:text-main flex items-center gap-1">
+          <i data-lucide="contrast" class="w-4 h-4"></i>
+          <span id="pdfThemeLabel" class="hidden lg:inline">Paper</span>
+        </button>
+
+        <!-- MangaFire-style Reader Settings Menu -->
+        <button id="pdfReaderSettingsBtn" type="button" title="Reader Settings (Layout, Direction, Fit, Brightness, Auto-Scroll)" class="h-9 px-2.5 rounded-xl surface border text-xs font-medium text-main flex items-center gap-1 hover:opacity-80 transition">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Reader</span>
+        </button>
+
+        <!-- Bookmarks & Notes Drawer -->
+        <button id="pdfDrawerToggleBtn" type="button" class="h-9 px-2.5 rounded-xl surface border text-xs font-medium text-main flex items-center gap-1.5 hover:opacity-80 transition">
+          <i data-lucide="bookmark" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Notes</span>
+          <span id="pdfBookmarkCount" class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold" style="background-color: var(--accent-soft); color: var(--accent);">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Reader Body -->
+    <div class="flex-1 flex overflow-hidden relative">
+      <!-- PDF Viewport (supports Long Strip, Single Page, and Double Page) -->
+      <div id="pdfCanvasContainer" class="flex-1 overflow-auto flex flex-col items-center p-2 sm:p-5 pdf-mode-light select-none relative">
+        <div id="pdfLoadingSpinner" class="hidden my-auto text-center py-12">
+          <div class="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin mx-auto mb-3" style="border-color: var(--accent); border-top-color: transparent;"></div>
+          <p class="text-sm text-sub">Rendering pages...</p>
+        </div>
+
+        <!-- Single / Double Page Wrapper -->
+        <div id="pdfCanvasWrapper" class="hidden my-auto flex items-center justify-center gap-2 max-w-full">
+          <div class="shadow-lg rounded-lg overflow-hidden bg-white max-w-full">
+            <canvas id="pdfCanvas" class="block max-w-full h-auto"></canvas>
+          </div>
+          <div id="pdfCanvasSecondWrap" class="hidden shadow-lg rounded-lg overflow-hidden bg-white max-w-full">
+            <canvas id="pdfCanvasSecond" class="block max-w-full h-auto"></canvas>
+          </div>
+        </div>
+
+        <!-- Long Strip Continuous Vertical Stack -->
+        <div id="pdfStripContainer" class="hidden w-full flex flex-col items-center pb-16"></div>
+      </div>
+
+      <!-- Floating HUD Pill (visible when HUD is hidden for immersive reading) -->
+      <button id="hudRevealPill" type="button" class="hidden fixed bottom-4 right-4 z-30 h-9 px-3.5 rounded-full shadow-lg text-xs font-semibold flex items-center gap-2 opacity-85 hover:opacity-100 transition" style="background-color: var(--text-primary); color: var(--bg-app);">
+        <span id="hudPillPageText">1 / 1</span>
+        <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+      </button>
+
+      <!-- MangaFire-Style Reader Settings Drawer -->
+      <aside id="pdfReaderSettingsDrawer" class="hidden w-80 max-w-[88vw] border-l surface flex flex-col shrink-0 overflow-hidden z-20">
+        <div class="p-4 border-b flex items-center justify-between" style="border-color: var(--border-color);">
+          <h3 class="font-semibold text-sm text-main flex items-center gap-1.5">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+            <span>Reader Settings</span>
+          </h3>
+          <button id="closeReaderSettingsBtn" type="button" class="w-8 h-8 rounded-lg subtle flex items-center justify-center text-sub hover:text-main">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
+          <!-- Page Layout Mode -->
+          <div class="space-y-2">
+            <p class="font-semibold uppercase tracking-wider text-muted-c text-[11px]">Reading Layout</p>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-rmode="strip" class="rmode-btn h-10 rounded-xl border font-semibold transition flex flex-col items-center justify-center gap-0.5">
+                <span>Long Strip</span>
+              </button>
+              <button type="button" data-rmode="single" class="rmode-btn h-10 rounded-xl border font-semibold transition flex flex-col items-center justify-center gap-0.5">
+                <span>Single</span>
+              </button>
+              <button type="button" data-rmode="double" class="rmode-btn h-10 rounded-xl border font-semibold transition flex flex-col items-center justify-center gap-0.5">
+                <span>Double</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Reading Direction (LTR / RTL) -->
+          <div class="space-y-2">
+            <p class="font-semibold uppercase tracking-wider text-muted-c text-[11px]">Reading Direction</p>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-rdir="ltr" class="rdir-btn h-9 rounded-xl border font-semibold transition">Left → Right</button>
+              <button type="button" data-rdir="rtl" class="rdir-btn h-9 rounded-xl border font-semibold transition">← Right to Left</button>
+            </div>
+          </div>
+
+          <!-- Fit Mode -->
+          <div class="space-y-2">
+            <p class="font-semibold uppercase tracking-wider text-muted-c text-[11px]">Page Fit</p>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-rfit="width" class="rfit-btn h-9 rounded-xl border font-semibold transition">Fit Width</button>
+              <button type="button" data-rfit="height" class="rfit-btn h-9 rounded-xl border font-semibold transition">Fit Height</button>
+              <button type="button" data-rfit="original" class="rfit-btn h-9 rounded-xl border font-semibold transition">Original</button>
+            </div>
+          </div>
+
+          <!-- Strip Page Gap -->
+          <div class="space-y-2">
+            <p class="font-semibold uppercase tracking-wider text-muted-c text-[11px]">Long Strip Gap</p>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-rgap="0" class="rgap-btn h-9 rounded-xl border font-semibold transition">Seamless</button>
+              <button type="button" data-rgap="10" class="rgap-btn h-9 rounded-xl border font-semibold transition">Tight</button>
+              <button type="button" data-rgap="24" class="rgap-btn h-9 rounded-xl border font-semibold transition">Cozy</button>
+            </div>
+          </div>
+
+          <!-- Auto-Scroll (Long Strip) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <p class="font-semibold uppercase tracking-wider text-muted-c text-[11px]">Auto-Scroll (Long Strip)</p>
+              <span id="autoScrollBadge" class="text-[11px] font-semibold text-sub">Off</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-autoscroll="0" class="autoscroll-btn h-9 rounded-xl border font-semibold transition">Off</button>
+              <button type="button" data-autoscroll="1" class="autoscroll-btn h-9 rounded-xl border font-semibold transition">Slow</button>
+              <button type="button" data-autoscroll="2.2" class="autoscroll-btn h-9 rounded-xl border font-semibold transition">Med</button>
+              <button type="button" data-autoscroll="4" class="autoscroll-btn h-9 rounded-xl border font-semibold transition">Fast</button>
+            </div>
+          </div>
+
+          <!-- Screen Brightness / Dimmer -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="readerBrightnessSlider" class="font-semibold uppercase tracking-wider text-muted-c text-[11px]">Screen Brightness</label>
+              <span id="readerBrightnessLabel" class="font-semibold text-main">100%</span>
+            </div>
+            <input id="readerBrightnessSlider" type="range" min="35" max="100" value="100" class="folio-range w-full" />
+          </div>
+
+          <!-- Immersive Mode Hint -->
+          <div class="subtle rounded-xl p-3 text-[11px] text-sub leading-relaxed">
+            <strong class="text-main">Tip:</strong> Tap the center of any page (or press <code class="px-1 py-0.5 rounded surface">H</code>) to hide toolbars for fullscreen reading. Tap left/right edges in Single or Double mode to turn pages.
+          </div>
+        </div>
+      </aside>
+
+      <!-- Bookmarks & Notes Side Drawer -->
+      <aside id="pdfNotesDrawer" class="hidden w-80 max-w-[85vw] border-l surface flex flex-col shrink-0 overflow-hidden z-20">
+        <div class="p-4 border-b flex items-center justify-between" style="border-color: var(--border-color);">
+          <h3 class="font-semibold text-sm text-main">Bookmarks &amp; Notes</h3>
+          <button id="pdfCloseDrawerBtn" type="button" class="w-8 h-8 rounded-lg subtle flex items-center justify-center text-sub hover:text-main">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="p-4 border-b space-y-2.5" style="border-color: var(--border-color);">
+          <label class="block text-xs font-medium text-sub">Bookmark current page (<span id="drawerCurrentPageNum">1</span>)</label>
+          <input id="pdfBookmarkNoteInput" type="text" placeholder="Optional note (e.g. Key quote)..." class="w-full h-9 px-3 rounded-xl surface border text-sm text-main focus:outline-none" />
+          <button id="pdfAddBookmarkBtn" type="button" class="w-full h-9 rounded-xl btn-accent text-xs font-semibold flex items-center justify-center gap-1.5">
+            <i data-lucide="bookmark-plus" class="w-4 h-4"></i>
+            <span>Save Page Bookmark</span>
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 space-y-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-muted-c mb-2">Saved Bookmarks</p>
+            <div id="pdfBookmarkList" class="space-y-2"></div>
+          </div>
+
+          <div>
+            <label for="pdfScratchpad" class="block text-xs font-semibold uppercase tracking-wider text-muted-c mb-2">Book Notes (Auto-Saved)</label>
+            <textarea id="pdfScratchpad" rows="6" placeholder="Write thoughts, summaries, or quotes..." class="w-full p-3 rounded-xl surface border text-sm text-main focus:outline-none resize-y"></textarea>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Reader Bottom Navigation Bar (HUD) -->
+    <div id="pdfBottomHud" class="hud-bar relative z-20 px-3 sm:px-6 py-3 border-t surface flex items-center gap-3 shrink-0">
+      <button id="pdfPrevBtn" type="button" class="h-10 px-3.5 rounded-xl subtle text-sm font-medium text-main flex items-center gap-1 hover:opacity-80 active:scale-95 transition">
+        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Prev</span>
+      </button>
+
+      <div class="flex-1 flex items-center gap-3">
+        <input id="pdfPageSlider" type="range" min="1" max="1" value="1" class="folio-range flex-1" />
+        <div class="flex items-center gap-1 text-xs font-medium text-main whitespace-nowrap">
+          <input id="pdfPageInput" type="number" min="1" value="1" class="w-12 h-8 text-center rounded-lg surface border text-xs font-semibold text-main focus:outline-none" />
+          <span class="text-muted-c">/ <span id="pdfTotalPagesLabel">1</span></span>
+        </div>
+      </div>
+
+      <button id="pdfNextBtn" type="button" class="h-10 px-3.5 rounded-xl btn-accent text-sm font-medium flex items-center gap-1 active:scale-95 transition">
+        <span class="hidden sm:inline">Next</span>
+        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== WEB LINK READER / TRACKER VIEW ==================== -->
+  <div id="linkReaderView" class="hidden fixed inset-0 z-40 flex flex-col" style="background-color: var(--bg-app);">
+    <!-- Top Bar -->
+    <div class="h-14 px-3 sm:px-6 border-b surface flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="linkBackBtn" type="button" class="h-9 px-3 rounded-xl subtle text-sm font-medium text-main flex items-center gap-1.5 hover:opacity-80 transition shrink-0">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Library</span>
+        </button>
+        <div class="min-w-0">
+          <h2 id="linkReaderTitle" class="text-sm font-semibold text-main truncate"></h2>
+          <p id="linkSaveStatus" class="text-[11px] text-muted-c leading-none">All changes saved automatically</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="linkOpenExternalBtn" href="#" target="_blank" rel="noopener noreferrer" class="h-9 px-3.5 rounded-xl btn-accent text-xs sm:text-sm font-medium flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="external-link" class="w-4 h-4"></i>
+          <span>Open Book Link</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Body -->
+    <div class="flex-1 overflow-y-auto p-4 sm:p-6">
+      <div class="max-w-3xl mx-auto space-y-5">
+        <!-- Link Info Card -->
+        <div class="surface border rounded-2xl p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-[11px] font-semibold uppercase px-2 py-0.5 rounded-md" style="background-color: var(--accent-soft); color: var(--accent);">Online Book Link</span>
+              <span id="linkTagPill" class="text-[11px] px-2 py-0.5 rounded-md subtle text-sub"></span>
+            </div>
+            <h3 id="linkDetailTitle" class="font-serif-editorial text-2xl font-semibold text-main"></h3>
+            <p id="linkDetailAuthor" class="text-sm text-sub mb-2"></p>
+            <p id="linkDetailUrl" class="text-xs text-muted-c truncate"></p>
+          </div>
+          <button id="linkToggleEmbedBtn" type="button" class="h-9 px-3.5 rounded-xl surface border text-xs font-medium text-sub hover:text-main flex items-center gap-1.5 shrink-0">
+            <i data-lucide="layout-panel-top" class="w-4 h-4"></i>
+            <span id="linkToggleEmbedText">Try Inline Preview</span>
+          </button>
+        </div>
+
+        <!-- Optional Inline Iframe Preview -->
+        <div id="linkEmbedContainer" class="hidden surface border rounded-2xl overflow-hidden">
+          <div class="px-4 py-2.5 subtle border-b flex items-center justify-between text-xs text-sub">
+            <span>Inline preview (some sites block embedding — use "Open Book Link" above if blank)</span>
+            <button id="linkCloseEmbedBtn" type="button" class="text-main font-medium hover:underline">Hide</button>
+          </div>
+          <iframe id="linkEmbedFrame" title="Online Book Preview" class="w-full h-[460px] bg-white border-0" sandbox="allow-same-origin allow-scripts allow-popups allow-forms"></iframe>
+        </div>
+
+        <!-- Tactile Progress Tracker -->
+        <div class="surface border rounded-2xl p-5 space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h4 class="font-semibold text-base text-main">Reading Progress</h4>
+              <p class="text-xs text-sub">Update your exact chapter, page, or percentage — saved instantly.</p>
+            </div>
+            <span id="linkPercentBadge" class="text-2xl font-bold" style="color: var(--accent);">0%</span>
+          </div>
+
+          <input id="linkProgressSlider" type="range" min="0" max="100" value="0" class="folio-range w-full" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="subtle rounded-xl p-3 flex items-center justify-between">
+              <button id="linkDecBtn" type="button" class="w-9 h-9 rounded-lg surface border flex items-center justify-center text-main hover:opacity-80 active:scale-95">
+                <i data-lucide="minus" class="w-4 h-4"></i>
+              </button>
+              <div class="text-center">
+                <p id="linkUnitLabel" class="text-[11px] text-muted-c uppercase font-medium">Chapter</p>
+                <input id="linkCurrentInput" type="number" min="0" value="0" class="w-16 text-center bg-transparent text-lg font-bold text-main focus:outline-none" />
+              </div>
+              <button id="linkIncBtn" type="button" class="w-9 h-9 rounded-lg btn-accent flex items-center justify-center active:scale-95">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <div class="subtle rounded-xl p-3 flex flex-col justify-center">
+              <label for="linkTotalInput" class="text-[11px] text-muted-c uppercase font-medium mb-1">Total <span id="linkTotalUnitText">Chapters</span></label>
+              <input id="linkTotalInput" type="number" min="1" value="10" class="w-full bg-transparent text-lg font-bold text-main focus:outline-none" />
+            </div>
+
+            <div class="subtle rounded-xl p-3 flex flex-col justify-center">
+              <label for="linkStatusSelect" class="text-[11px] text-muted-c uppercase font-medium mb-1">Status</label>
+              <select id="linkStatusSelect" class="bg-transparent text-sm font-semibold text-main focus:outline-none">
+                <option value="unread">Want to Read</option>
+                <option value="reading">Reading</option>
+                <option value="finished">Finished</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bookmarks & Resume Notes -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="surface border rounded-2xl p-5 space-y-3">
+            <h4 class="font-semibold text-sm text-main flex items-center gap-1.5">
+              <i data-lucide="bookmark" class="w-4 h-4"></i>
+              <span>Position Bookmarks</span>
+            </h4>
+            <div class="flex gap-2">
+              <input id="linkBookmarkNoteInput" type="text" placeholder="e.g. Stopped halfway down section 3" class="flex-1 h-9 px-3 rounded-xl surface border text-sm text-main focus:outline-none" />
+              <button id="linkAddBookmarkBtn" type="button" class="h-9 px-3 rounded-xl btn-accent text-xs font-semibold shrink-0">Save</button>
+            </div>
+            <div id="linkBookmarkList" class="space-y-2 max-h-56 overflow-y-auto"></div>
+          </div>
+
+          <div class="surface border rounded-2xl p-5 flex flex-col">
+            <label for="linkNotesArea" class="font-semibold text-sm text-main mb-2 flex items-center gap-1.5">
+              <i data-lucide="notebook-pen" class="w-4 h-4"></i>
+              <span>Reading Notes</span>
+            </label>
+            <textarea id="linkNotesArea" rows="7" placeholder="Save quotes, chapter recaps, or thoughts..." class="flex-1 w-full p-3 rounded-xl surface border text-sm text-main focus:outline-none resize-none"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADD BOOK MODAL ==================== -->
+  <div id="addBookModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="surface border rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color: var(--border-color);">
+        <h3 class="font-serif-editorial text-xl font-semibold text-main">Add to Your Library</h3>
+        <button id="closeAddModalBtn" type="button" class="w-8 h-8 rounded-lg subtle flex items-center justify-center text-sub hover:text-main">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Mode Switch Tabs -->
+      <div class="px-5 pt-4">
+        <div class="grid grid-cols-2 p-1 rounded-xl subtle">
+          <button id="tabPdfBtn" type="button" class="h-9 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-1.5">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            <span>Upload PDF</span>
+          </button>
+          <button id="tabLinkBtn" type="button" class="h-9 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-1.5">
+            <i data-lucide="link" class="w-4 h-4"></i>
+            <span>Online Link</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PDF Upload Form -->
+      <form id="addPdfForm" class="p-5 space-y-4">
+        <div id="pdfDropZone" class="border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition hover:opacity-90" style="border-color: var(--border-color); background-color: var(--bg-subtle);">
+          <input id="pdfFileInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          <i data-lucide="upload-cloud" class="w-8 h-8 mx-auto mb-2 text-muted-c"></i>
+          <p id="pdfFileNameLabel" class="text-sm font-medium text-main">Tap to choose a PDF from iPad Files or Computer</p>
+          <p class="text-xs text-muted-c mt-1">Stored privately in your browser's local database</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="pdfTitleInput" class="block text-xs font-medium text-sub mb-1">Book Title *</label>
+            <input id="pdfTitleInput" type="text" required placeholder="e.g. Deep Work" class="w-full h-10 px-3 rounded-xl surface border text-sm text-main focus:outline-none" />
+          </div>
+          <div>
+            <label for="pdfAuthorInput" class="block text-xs font-medium text-sub mb-1">Author</label>
+            <input id="pdfAuthorInput" type="text" placeholder="Optional" class="w-full h-10 px-3 rounded-xl surface border text-sm text-main focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label for="pdfTagInput" class="block text-xs font-medium text-sub mb-1">Collection / Tag</label>
+          <input id="pdfTagInput" type="text" placeholder="e.g. Manga, Non-Fiction, Study" class="w-full h-10 px-3 rounded-xl surface border text-sm text-main focus:outline-none" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelPdfBtn" class="h-10 px-4 rounded-xl subtle text-sm font-medium text-sub">Cancel</button>
+          <button id="submitPdfBtn" type="submit" class="h-10 px-5 rounded-xl btn-accent text-sm font-semibold flex items-center gap-2">
+            <span>Save PDF</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Online Link Form -->
+      <form id="addLinkForm" class="hidden p-5 space-y-4">
+        <div>
+          <label for="linkUrlInput" class="block text-xs font-medium text-sub mb-1">Book or Article URL *</label>
+          <input id="linkUrlInput" type="url" required placeholder="https://example.com/my-book" class="w-full h-10 px-3 rounded-xl surface border text-sm text-main focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="linkTitleInput" class="block text-xs font-medium text-sub mb-1">Title *</label>
+            <input id="linkTitleInput" type="text" required placeholder="e.g. Crafting Interpreters" class="w-full h-10 px-3 rounded-xl surface border text-sm text-main focus:outline-none" />
+          </div>
+          <div>
+            <label for="linkAuthorInput" class="block text-xs font-medium text-sub mb-1">Author / Site</label>
+            <input id="linkAuthorInput" type="text" placeholder="Optional" class="w-full h-10 px-3 rounded-xl surface border text-sm text-main focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label for="linkUnitSelect" class="block text-xs font-medium text-sub mb-1">Track By</label>
+            <select id="linkUnitSelect" class="w-full h-10 px-2.5 rounded-xl surface border text-sm text-main focus:outline-none">
+              <option value="Chapter">Chapters</option>
+              <option value="Page">Pages</option>
+              <option value="%">Percent (%)</option>
+            </select>
+          </div>
+          <div>
+            <label for="linkTotalAddInput" class="block text-xs font-medium text-sub mb-1">Total</label>
+            <input id="linkTotalAddInput" type="number" min="1" value="20" class="w-full h-10 px-3 rounded-xl surface border text-sm text-main focus:outline-none" />
+          </div>
+          <div>
+            <label for="linkTagAddInput" class="block text-xs font-medium text-sub mb-1">Tag</label>
+            <input id="linkTagAddInput" type="text" placeholder="Web Book" class="w-full h-10 px-3 rounded-xl surface border text-sm text-main focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelLinkBtn" class="h-10 px-4 rounded-xl subtle text-sm font-medium text-sub">Cancel</button>
+          <button type="submit" class="h-10 px-5 rounded-xl btn-accent text-sm font-semibold">Save Link</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS / IPAD SETUP / PRIVACY MODAL ==================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="surface border rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b flex items-center justify-between shrink-0" style="border-color: var(--border-color);">
+        <h3 class="font-serif-editorial text-xl font-semibold text-main">iPad Setup, Privacy &amp; Backup</h3>
+        <button id="closeSettingsBtn" type="button" class="w-8 h-8 rounded-lg subtle flex items-center justify-center text-sub hover:text-main">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-6">
+        <!-- Privacy PIN Section -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-semibold text-sm text-main flex items-center gap-1.5">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+              <span>Private Passcode Lock</span>
+            </h4>
+            <span id="pinStatusBadge" class="text-xs font-medium px-2 py-0.5 rounded-md subtle text-sub">Off</span>
+          </div>
+          <p class="text-xs text-sub">Set a 4-digit PIN so only you can open Folio on your iPad. Stored locally as a hashed key.</p>
+          <div class="flex flex-wrap gap-2">
+            <input id="newPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="Enter 4 digits" class="w-36 h-9 px-3 rounded-xl surface border text-sm text-main tracking-widest focus:outline-none" />
+            <button id="savePinBtn" type="button" class="h-9 px-4 rounded-xl btn-accent text-xs font-semibold">Enable / Update PIN</button>
+            <button id="removePinBtn" type="button" class="hidden h-9 px-3 rounded-xl subtle text-xs font-medium text-red-600">Remove PIN</button>
+          </div>
+        </div>
+
+        <!-- iPad Home Screen Guide -->
+        <div class="subtle rounded-2xl p-4 space-y-2.5">
+          <h4 class="font-semibold text-sm text-main flex items-center gap-1.5">
+            <i data-lucide="tablet" class="w-4 h-4"></i>
+            <span>Use as an iPad Home Screen App</span>
+          </h4>
+          <ol class="text-xs text-sub space-y-2 list-decimal pl-4 leading-relaxed">
+            <li><strong class="text-main">Open your GitHub Pages URL</strong> in <strong>Safari on iPad</strong> (all your PDFs &amp; progress stay 100% private in your iPad's local IndexedDB).</li>
+            <li><strong class="text-main">Add to Home Screen:</strong> Tap the <strong>Share</strong> icon (square with arrow), then tap <strong>Add to Home Screen</strong>.</li>
+            <li><strong class="text-main">Read fullscreen:</strong> Launch <strong>Folio</strong> from your Home Screen. Switch between Long Strip, Single, and Double Page modes anytime.</li>
+          </ol>
+        </div>
+
+        <!-- Backup & Restore -->
+        <div class="space-y-2.5">
+          <h4 class="font-semibold text-sm text-main flex items-center gap-1.5">
+            <i data-lucide="hard-drive-download" class="w-4 h-4"></i>
+            <span>Backup &amp; Restore Progress</span>
+          </h4>
+          <p class="text-xs text-sub">Export your links, bookmarks, notes, and reading progress as JSON (PDF binaries stay on-device to keep backups lightweight).</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="exportBackupBtn" type="button" class="h-9 px-3.5 rounded-xl surface border text-xs font-medium text-main flex items-center gap-1.5 hover:opacity-80">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Export JSON Backup</span>
+            </button>
+            <button id="importBackupBtn" type="button" class="h-9 px-3.5 rounded-xl surface border text-xs font-medium text-main flex items-center gap-1.5 hover:opacity-80">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>Import Backup</span>
+            </button>
+            <input id="importBackupInput" type="file" accept="application/json,.json" class="hidden" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DELETE CONFIRMATION MODAL ==================== -->
+  <div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="surface border rounded-2xl w-full max-w-sm p-5 shadow-2xl">
+      <h3 class="font-semibold text-base text-main mb-1">Remove from Library?</h3>
+      <p id="deleteModalText" class="text-sm text-sub mb-5"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancelDeleteBtn" type="button" class="h-9 px-4 rounded-xl subtle text-sm font-medium text-sub">Cancel</button>
+        <button id="confirmDeleteBtn" type="button" class="h-9 px-4 rounded-xl bg-red-600 text-white text-sm font-medium hover:bg-red-700">Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium pointer-events-none opacity-0 transition-opacity duration-200" style="background-color: var(--text-primary); color: var(--bg-app);"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Configure PDF.js worker
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+
+      // ==================== CONSTANTS & STATE ====================
+      const DB_NAME = 'FolioPrivateVaultDB';
+      const DB_VERSION = 1;
+      const SETTINGS_KEY = 'folio_vault_settings_v1';
+      const FALLBACK_ITEMS_KEY = 'folio_vault_items_fallback_v1';
+
+      const COVER_PALETTES = [
+        { bg: 'linear-gradient(145deg, #292524 0%, #44403C 100%)', fg: '#FEF3C7' },
+        { bg: 'linear-gradient(145deg, #7C2D12 0%, #B45309 100%)', fg: '#FFFBEB' },
+        { bg: 'linear-gradient(145deg, #1E3A5F 0%, #2B547E 100%)', fg: '#F0F9FF' },
+        { bg: 'linear-gradient(145deg, #14532D 0%, #166534 100%)', fg: '#F0FDF4' },
+        { bg: 'linear-gradient(145deg, #4C1D95 0%, #6D28D9 100%)', fg: '#F5F3FF' },
+        { bg: 'linear-gradient(145deg, #701A75 0%, #9D174D 100%)', fg: '#FDF2F8' }
+      ];
+
+      let db = null;
+      let usingIndexedDB = false;
+      const memoryBlobs = new Map();
+
+      let state = {
+        items: [],
+        filter: 'all',
+        search: '',
+        sort: 'recent',
+        settings: {
+          theme: 'light',
+          readerTheme: 'light',
+          readerMode: 'strip',     // 'strip' | 'single' | 'double'
+          readerDirection: 'ltr',  // 'ltr' | 'rtl'
+          readerFit: 'width',      // 'width' | 'height' | 'original'
+          stripGap: 10,            // 0 | 10 | 24
+          brightness: 100,         // 35..100
+          pinHash: null
+        },
+        activeBookId: null,
+        pendingDeleteId: null,
+        selectedPdfFile: null
+      };
+
+      // PDF Reader runtime state
+      let pdfDoc = null;
+      let pdfScale = 1.0;
+      let pdfRenderTask = null;
+      let pdfCurrentPage = 1;
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let hudVisible = true;
+      let stripObserver = null;
+      let stripRenderedPages = new Set();
+      let stripRenderingPages = new Set();
+      let autoScrollSpeed = 0;
+      let autoScrollRaf = null;
+      let stripScrollSaveTimer = null;
+
+      // PIN Entry state
+      let pinBuffer = '';
+
+      // ==================== UTILITIES ====================
+      function generateId() {
+        return 'bk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function safeReadStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeWriteStorage(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          // Ignore storage quota or sandbox restrictions
+        }
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0');
+        }, 2600);
+      }
+
+      function formatRelativeTime(ts) {
+        if (!ts) return 'Not opened yet';
+        const diff = Math.max(0, Date.now() - ts);
+        const mins = Math.floor(diff / 60000);
+        if (mins < 1) return 'Just now';
+        if (mins < 60) return mins + 'm ago';
+        const hrs = Math.floor(mins / 60);
+        if (hrs < 24) return hrs + 'h ago';
+        const days = Math.floor(hrs / 24);
+        if (days < 7) return days + 'd ago';
+        return new Date(ts).toLocaleDateString();
+      }
+
+      function computePercent(item) {
+        const total = Math.max(1, Number(item.totalPages) || 1);
+        const cur = Math.max(0, Math.min(total, Number(item.currentPage) || 0));
+        if (item.type === 'pdf') {
+          if (cur <= 1 && item.status === 'unread') return 0;
+          return Math.min(100, Math.round((cur / total) * 100));
+        }
+        return Math.min(100, Math.round((cur / total) * 100));
+      }
+
+      function formatProgressLabel(item) {
+        const pct = computePercent(item);
+        if (item.type === 'pdf') {
+          const cur = Math.max(1, Number(item.currentPage) || 1);
+          const tot = Math.max(1, Number(item.totalPages) || 1);
+          return `Page ${cur} of ${tot} (${pct}%)`;
+        }
+        if (item.unitLabel === '%') {
+          return `${pct}% read`;
+        }
+        const unit = item.unitLabel || 'Chapter';
+        return `${unit} ${item.currentPage || 0} of ${item.totalPages || 1} (${pct}%)`;
+      }
+
+      async function hashPin(pin) {
+        if (window.crypto && window.crypto.subtle) {
+          const buf = new TextEncoder().encode('folio_salt_' + pin);
+          const digest = await window.crypto.subtle.digest('SHA-256', buf);
+          return Array.from(new Uint8Array(digest))
+            .map((b) => b.toString(16).padStart(2, '0'))
+            .join('');
+        }
+        let h = 2166136261;
+        for (let i = 0; i < pin.length; i++) {
+          h ^= pin.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return 'fnv_' + (h >>> 0).toString(16);
+      }
+
+      // ==================== BUILT-IN SAMPLE 3-PAGE PDF GENERATOR ====================
+      function buildSamplePdfBytes() {
+        const encoder = new TextEncoder();
+        const pagesText = [
+          [
+            'Welcome to Folio',
+            'Your Private MangaFire-Style iPad Reader',
+            '',
+            'Scroll smoothly down in Long Strip mode, or tap "Reader"',
+            'in the top bar to switch to Single Page or Double Spread!',
+            '',
+            'Every page you scroll past auto-saves your exact position.',
+            'Tap the center of the screen anytime to hide toolbars',
+            'for immersive edge-to-edge reading.'
+          ],
+          [
+            'Page 2: MangaFire-Style Controls',
+            '',
+            '1. Long Strip / Single / Double Page Spreads',
+            '   Choose seamless vertical scrolling or classic page turns.',
+            '',
+            '2. Left-to-Right (LTR) or Right-to-Left (RTL)',
+            '   Flip reading direction and tap zones for manga.',
+            '',
+            '3. Auto-Scroll, Screen Dimmer & Reader Themes',
+            '   Hands-free scrolling, Paper/Sepia/Dark modes, and',
+            '   brightness control for late-night iPad reading.'
+          ],
+          [
+            'Page 3: Private Local Storage & iPad Home Screen',
+            '',
+            'All your uploaded PDFs, saved online book links, notes,',
+            'and page progress stay 100% private in your device.',
+            '',
+            'Open your GitHub Pages link in iPad Safari, tap Share,',
+            'and choose "Add to Home Screen" to use Folio fullscreen.',
+            '',
+            'You can delete this sample guide anytime from the library.'
+          ]
+        ];
+
+        function pdfEscape(text) {
+          return text.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+        }
+
+        function makeStream(lines) {
+          let s = 'BT\n/F1 18 Tf\n56 720 Td\n';
+          lines.forEach((line, idx) => {
+            if (idx === 0) {
+              s += `(${pdfEscape(line)}) Tj\n/F1 13 Tf\n0 -32 Td\n`;
+            } else {
+              s += `(${pdfEscape(line)}) Tj\n0 -22 Td\n`;
+            }
+          });
+          s += 'ET\n';
+          return s;
+        }
+
+        const objects = [];
+        objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+        objects.push('2 0 obj\n<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>\nendobj\n');
+        objects.push('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 6 0 R >> >> /Contents 7 0 R >>\nendobj\n');
+        objects.push('4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 6 0 R >> >> /Contents 8 0 R >>\nendobj\n');
+        objects.push('5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 6 0 R >> >> /Contents 9 0 R >>\nendobj\n');
+        objects.push('6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n');
+        pagesText.forEach((lines, i) => {
+          const stream = makeStream(lines);
+          const len = encoder.encode(stream).length;
+          objects.push(`${7 + i} 0 obj\n<< /Length ${len} >>\nstream\n${stream}endstream\nendobj\n`);
+        });
+
+        let pdfStr = '%PDF-1.4\n';
+        const offsets = [0];
+        objects.forEach((obj) => {
+          offsets.push(encoder.encode(pdfStr).length);
+          pdfStr += obj;
+        });
+
+        const xrefStart = encoder.encode(pdfStr).length;
+        pdfStr += `xref\n0 ${objects.length + 1}\n`;
+        pdfStr += '0000000000 65535 f \n';
+        for (let i = 1; i <= objects.length; i++) {
+          pdfStr += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+        }
+        pdfStr += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+        return encoder.encode(pdfStr).buffer;
+      }
+
+      // ==================== INDEXEDDB STORAGE LAYER ====================
+      function initDB() {
+        return new Promise((resolve) => {
+          if (!window.indexedDB) {
+            resolve(false);
+            return;
+          }
+          try {
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = (e) => {
+              const database = e.target.result;
+              if (!database.objectStoreNames.contains('items')) {
+                database.createObjectStore('items', { keyPath: 'id' });
+              }
+              if (!database.objectStoreNames.contains('blobs')) {
+                database.createObjectStore('blobs', { keyPath: 'id' });
+              }
+            };
+            req.onsuccess = (e) => {
+              db = e.target.result;
+              usingIndexedDB = true;
+              resolve(true);
+            };
+            req.onerror = () => resolve(false);
+          } catch (e) {
+            resolve(false);
+          }
+        });
+      }
+
+      function dbPutItem(item) {
+        if (!usingIndexedDB || !db) {
+          const idx = state.items.findIndex((x) => x.id === item.id);
+          if (idx >= 0) state.items[idx] = item;
+          else state.items.push(item);
+          safeWriteStorage(FALLBACK_ITEMS_KEY, state.items);
+          return Promise.resolve();
+        }
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('items', 'readwrite');
+          tx.objectStore('items').put(item);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      function dbDeleteItem(id) {
+        memoryBlobs.delete(id);
+        if (!usingIndexedDB || !db) {
+          state.items = state.items.filter((x) => x.id !== id);
+          safeWriteStorage(FALLBACK_ITEMS_KEY, state.items);
+          return Promise.resolve();
+        }
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(['items', 'blobs'], 'readwrite');
+          tx.objectStore('items').delete(id);
+          tx.objectStore('blobs').delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      function dbGetAllItems() {
+        if (!usingIndexedDB || !db) {
+          return Promise.resolve(safeReadStorage(FALLBACK_ITEMS_KEY, []));
+        }
+        return new Promise((resolve) => {
+          const tx = db.transaction('items', 'readonly');
+          const req = tx.objectStore('items').getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+      }
+
+      function dbPutBlob(id, arrayBuffer) {
+        memoryBlobs.set(id, arrayBuffer);
+        if (!usingIndexedDB || !db) {
+          return Promise.resolve();
+        }
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('blobs', 'readwrite');
+          tx.objectStore('blobs').put({ id, data: arrayBuffer });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      function dbGetBlob(id) {
+        if (memoryBlobs.has(id)) {
+          return Promise.resolve(memoryBlobs.get(id));
+        }
+        if (!usingIndexedDB || !db) {
+          return Promise.resolve(null);
+        }
+        return new Promise((resolve) => {
+          const tx = db.transaction('blobs', 'readonly');
+          const req = tx.objectStore('blobs').get(id);
+          req.onsuccess = () => resolve(req.result ? req.result.data : null);
+          req.onerror = () => resolve(null);
+        });
+      }
+
+      // ==================== SEED STARTER LIBRARY ====================
+      async function seedStarterItemsIfEmpty() {
+        if (state.items.length > 0) return;
+
+        const samplePdfId = 'bk_sample_guide_pdf';
+        const samplePdfBuffer = buildSamplePdfBytes();
+        await dbPutBlob(samplePdfId, samplePdfBuffer);
+
+        const now = Date.now();
+        const samplePdf = {
+          id: samplePdfId,
+          type: 'pdf',
+          title: 'Welcome to Folio (Sample PDF)',
+          author: 'Quick Start Guide',
+          tag: 'Guide',
+          url: '',
+          coverIndex: 1,
+          thumbnailDataUrl: '',
+          currentPage: 1,
+          totalPages: 3,
+          unitLabel: 'Page',
+          status: 'reading',
+          bookmarks: [
+            { id: 'bm_1', page: 2, note: 'MangaFire-style controls overview', createdAt: now - 300000 }
+          ],
+          notes: 'Tap "Reader" inside the PDF viewer to switch between Long Strip, Single Page, and Double Spread.',
+          addedAt: now - 600000,
+          lastReadAt: now - 120000,
+          fileSize: samplePdfBuffer.byteLength
+        };
+
+        const sampleLink = {
+          id: 'bk_sample_web_book',
+          type: 'link',
+          title: 'Crafting Interpreters',
+          author: 'Robert Nystrom',
+          tag: 'Web Book',
+          url: 'https://craftinginterpreters.com/contents.html',
+          coverIndex: 2,
+          thumbnailDataUrl: '',
+          currentPage: 4,
+          totalPages: 30,
+          unitLabel: 'Chapter',
+          status: 'reading',
+          bookmarks: [
+            { id: 'bm_2', page: 4, note: 'Scanning — finished lexemes section', createdAt: now - 900000 }
+          ],
+          notes: 'Great free online book — use the slider or +1 button to track chapters.',
+          addedAt: now - 1200000,
+          lastReadAt: now - 800000,
+          fileSize: 0
+        };
+
+        await dbPutItem(samplePdf);
+        await dbPutItem(sampleLink);
+        state.items = [samplePdf, sampleLink];
+      }
+
+      // ==================== THEME & PIN LOCK ====================
+      function applyTheme(theme) {
+        state.settings.theme = theme;
+        document.body.setAttribute('data-theme', theme);
+        const meta = document.getElementById('metaThemeColor');
+        if (meta) {
+          meta.setAttribute('content', theme === 'dark' ? '#121110' : theme === 'sepia' ? '#F4ECD8' : '#FAF8F5');
+        }
+        const iconName = theme === 'dark' ? 'moon' : theme === 'sepia' ? 'coffee' : 'sun';
+        const btn = document.getElementById('themeCycleBtn');
+        if (btn) {
+          btn.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4"></i>`;
+        }
+        safeWriteStorage(SETTINGS_KEY, state.settings);
+        refreshIcons();
+      }
+
+      function updatePinUI() {
+        const hasPin = Boolean(state.settings.pinHash);
+        const btn = document.getElementById('lockHeaderBtn');
+        const badge = document.getElementById('pinStatusBadge');
+        const removeBtn = document.getElementById('removePinBtn');
+
+        if (hasPin) {
+          btn.innerHTML = `<i data-lucide="lock" class="w-4 h-4"></i><span id="lockHeaderLabel" class="hidden md:inline">Lock Now</span>`;
+          badge.textContent = 'Active';
+          badge.style.backgroundColor = 'var(--accent-soft)';
+          badge.style.color = 'var(--accent)';
+          removeBtn.classList.remove('hidden');
+        } else {
+          btn.innerHTML = `<i data-lucide="shield" class="w-4 h-4"></i><span id="lockHeaderLabel" class="hidden md:inline">Set PIN</span>`;
+          badge.textContent = 'Off';
+          badge.style.backgroundColor = 'var(--bg-subtle)';
+          badge.style.color = 'var(--text-secondary)';
+          removeBtn.classList.add('hidden');
+        }
+        refreshIcons();
+      }
+
+      function showLockScreen() {
+        pinBuffer = '';
+        updatePinDots();
+        document.getElementById('pinErrorMsg').textContent = '';
+        document.getElementById('pinLockScreen').classList.remove('hidden');
+      }
+
+      function updatePinDots() {
+        const dots = document.querySelectorAll('#pinDots .pin-dot');
+        dots.forEach((dot, idx) => {
+          if (idx < pinBuffer.length) {
+            dot.style.backgroundColor = 'var(--accent)';
+            dot.style.borderColor = 'var(--accent)';
+          } else {
+            dot.style.backgroundColor = 'transparent';
+            dot.style.borderColor = 'var(--text-muted)';
+          }
+        });
+      }
+
+      async function handlePinDigit(digit) {
+        if (pinBuffer.length >= 4) return;
+        pinBuffer += digit;
+        updatePinDots();
+        document.getElementById('pinErrorMsg').textContent = '';
+
+        if (pinBuffer.length === 4) {
+          const hashed = await hashPin(pinBuffer);
+          if (hashed === state.settings.pinHash) {
+            document.getElementById('pinLockScreen').classList.add('hidden');
+            pinBuffer = '';
+            updatePinDots();
+          } else {
+            const dotsWrap = document.getElementById('pinDots');
+            dotsWrap.classList.add('animate-shake');
+            document.getElementById('pinErrorMsg').textContent = 'Incorrect passcode. Try again.';
+            setTimeout(() => {
+              dotsWrap.classList.remove('animate-shake');
+              pinBuffer = '';
+              updatePinDots();
+            }, 420);
+          }
+        }
+      }
+
+      // ==================== RENDERING LIBRARY ====================
+      function renderCoverMarkup(item, compact) {
+        if (item.thumbnailDataUrl) {
+          return `<img src="${item.thumbnailDataUrl}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover object-top" />`;
+        }
+        const palette = COVER_PALETTES[(item.coverIndex || 0) % COVER_PALETTES.length];
+        const icon = item.type === 'pdf' ? 'file-text' : 'globe';
+        return `
+          <div class="w-full h-full p-3 flex flex-col justify-between" style="background: ${palette.bg}; color: ${palette.fg};">
+            <div class="flex items-center justify-between opacity-80">
+              <i data-lucide="${icon}" class="w-4 h-4"></i>
+              <span class="text-[9px] font-semibold uppercase tracking-wider">${item.type === 'pdf' ? 'PDF' : 'LINK'}</span>
+            </div>
+            <div>
+              <p class="font-serif-editorial ${compact ? 'text-xs' : 'text-sm'} font-semibold leading-snug line-clamp-3">${escapeHtml(item.title)}</p>
+              ${item.author ? `<p class="text-[10px] opacity-75 truncate mt-0.5">${escapeHtml(item.author)}</p>` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderLibrary() {
+        const total = state.items.length;
+        const reading = state.items.filter((i) => i.status === 'reading').length;
+        const finished = state.items.filter((i) => i.status === 'finished').length;
+        const totalBookmarks = state.items.reduce((sum, i) => sum + ((i.bookmarks && i.bookmarks.length) || 0), 0);
+
+        document.getElementById('statTotal').textContent = total;
+        document.getElementById('statReading').textContent = reading;
+        document.getElementById('statFinished').textContent = finished;
+        document.getElementById('statBookmarks').textContent = totalBookmarks;
+
+        const sortedByRecent = [...state.items].sort((a, b) => (b.lastReadAt || b.addedAt || 0) - (a.lastReadAt || a.addedAt || 0));
+        const heroItem = sortedByRecent.find((i) => i.status === 'reading') || sortedByRecent[0];
+        const heroSection = document.getElementById('continueReadingSection');
+
+        if (heroItem) {
+          heroSection.classList.remove('hidden');
+          document.getElementById('heroCoverWrap').innerHTML = renderCoverMarkup(heroItem, false);
+          document.getElementById('heroTypeBadge').textContent = heroItem.type === 'pdf' ? 'PDF Document' : 'Online Link';
+          document.getElementById('heroLastRead').textContent = 'Opened ' + formatRelativeTime(heroItem.lastReadAt || heroItem.addedAt);
+          document.getElementById('heroTitle').textContent = heroItem.title;
+          document.getElementById('heroAuthor').textContent = heroItem.author || (heroItem.type === 'link' ? heroItem.url : 'Local PDF');
+          const pct = computePercent(heroItem);
+          document.getElementById('heroProgressBar').style.width = pct + '%';
+          document.getElementById('heroProgressText').textContent = formatProgressLabel(heroItem);
+          const bmCount = (heroItem.bookmarks && heroItem.bookmarks.length) || 0;
+          document.getElementById('heroBookmarkHint').textContent = bmCount > 0 ? `${bmCount} bookmark${bmCount > 1 ? 's' : ''} saved` : '';
+          document.getElementById('heroResumeBtn').onclick = () => openBook(heroItem.id);
+        } else {
+          heroSection.classList.add('hidden');
+        }
+
+        document.querySelectorAll('#filterTabs .filter-tab').forEach((btn) => {
+          const isActive = btn.getAttribute('data-filter') === state.filter;
+          if (isActive) {
+            btn.style.backgroundColor = 'var(--text-primary)';
+            btn.style.color = 'var(--bg-app)';
+          } else {
+            btn.style.backgroundColor = 'var(--bg-subtle)';
+            btn.style.color = 'var(--text-secondary)';
+          }
+        });
+
+        const q = state.search.trim().toLowerCase();
+        let list = state.items.filter((item) => {
+          if (state.filter === 'pdf' && item.type !== 'pdf') return false;
+          if (state.filter === 'link' && item.type !== 'link') return false;
+          if (state.filter === 'reading' && item.status !== 'reading') return false;
+          if (state.filter === 'finished' && item.status !== 'finished') return false;
+          if (q) {
+            const hay = `${item.title} ${item.author || ''} ${item.tag || ''} ${item.url || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        list.sort((a, b) => {
+          if (state.sort === 'title') return (a.title || '').localeCompare(b.title || '');
+          if (state.sort === 'added') return (b.addedAt || 0) - (a.addedAt || 0);
+          if (state.sort === 'progress') return computePercent(b) - computePercent(a);
+          return (b.lastReadAt || b.addedAt || 0) - (a.lastReadAt || a.addedAt || 0);
+        });
+
+        const grid = document.getElementById('libraryGrid');
+        const empty = document.getElementById('emptyState');
+
+        if (list.length === 0) {
+          grid.innerHTML = '';
+          empty.classList.remove('hidden');
+          refreshIcons();
+          return;
+        }
+
+        empty.classList.add('hidden');
+        grid.innerHTML = list.map((item) => {
+          const pct = computePercent(item);
+          const bmCount = (item.bookmarks && item.bookmarks.length) || 0;
+          const statusBadge = item.status === 'finished'
+            ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600">Finished</span>`
+            : item.tag
+              ? `<span class="text-[10px] font-medium px-2 py-0.5 rounded-md subtle text-sub truncate max-w-[100px]">${escapeHtml(item.tag)}</span>`
+              : '';
+
+          return `
+            <article class="surface border rounded-2xl p-4 flex gap-3.5 shadow-sm hover:shadow-md transition group">
+              <button type="button" data-open-id="${item.id}" class="w-20 h-28 rounded-xl overflow-hidden shrink-0 book-cover text-left focus:outline-none">
+                ${renderCoverMarkup(item, true)}
+              </button>
+
+              <div class="flex-1 min-w-0 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between gap-1.5 mb-1">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded" style="background-color: var(--accent-soft); color: var(--accent);">${item.type === 'pdf' ? 'PDF' : 'LINK'}</span>
+                      ${statusBadge}
+                    </div>
+                    <button type="button" data-delete-id="${item.id}" title="Remove book" class="w-7 h-7 rounded-lg flex items-center justify-center text-muted-c hover:text-red-500 hover:bg-red-500/10 transition shrink-0">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+
+                  <button type="button" data-open-id="${item.id}" class="text-left w-full focus:outline-none">
+                    <h3 class="font-serif-editorial text-base font-semibold text-main leading-snug line-clamp-2 group-hover:underline">${escapeHtml(item.title)}</h3>
+                    <p class="text-xs text-sub truncate mt-0.5">${escapeHtml(item.author || (item.type === 'link' ? item.url : 'Local PDF'))}</p>
+                  </button>
+                </div>
+
+                <div class="mt-3 space-y-1.5">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-medium text-main truncate">${formatProgressLabel(item)}</span>
+                    ${bmCount > 0 ? `<span class="text-muted-c flex items-center gap-0.5 shrink-0"><i data-lucide="bookmark" class="w-3 h-3"></i>${bmCount}</span>` : ''}
+                  </div>
+                  <div class="h-1.5 w-full rounded-full subtle overflow-hidden">
+                    <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background-color: var(--accent);"></div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('[data-open-id]').forEach((el) => {
+          el.addEventListener('click', () => openBook(el.getAttribute('data-open-id')));
+        });
+        grid.querySelectorAll('[data-delete-id]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            promptDeleteBook(el.getAttribute('data-delete-id'));
+          });
+        });
+
+        refreshIcons();
+      }
+
+      // ==================== OPEN BOOK ROUTER ====================
+      async function openBook(id) {
+        const item = state.items.find((x) => x.id === id);
+        if (!item) return;
+
+        state.activeBookId = id;
+        item.lastReadAt = Date.now();
+        if (item.status === 'unread') item.status = 'reading';
+        await dbPutItem(item);
+
+        if (item.type === 'pdf') {
+          await openPdfReader(item);
+        } else {
+          openLinkReader(item);
+        }
+      }
+
+      // ==================== MANGAFIRE-STYLE PDF READER ====================
+      function syncReaderSettingsUI() {
+        const s = state.settings;
+        const modeLabels = { strip: 'Long Strip', single: 'Single Page', double: 'Double Page' };
+        const modeIcons = { strip: 'scroll-text', single: 'file', double: 'columns-2' };
+        const quickBtn = document.getElementById('pdfQuickModeBtn');
+        if (quickBtn) {
+          quickBtn.innerHTML = `<i data-lucide="${modeIcons[s.readerMode] || 'scroll-text'}" class="w-4 h-4"></i><span id="pdfQuickModeLabel" class="hidden sm:inline">${modeLabels[s.readerMode] || 'Long Strip'}</span>`;
+        }
+
+        const styleToggleGroup = (selector, attr, activeVal) => {
+          document.querySelectorAll(selector).forEach((btn) => {
+            const active = String(btn.getAttribute(attr)) === String(activeVal);
+            if (active) {
+              btn.style.backgroundColor = 'var(--text-primary)';
+              btn.style.color = 'var(--bg-app)';
+              btn.style.borderColor = 'var(--text-primary)';
+            } else {
+              btn.style.backgroundColor = 'var(--bg-subtle)';
+              btn.style.color = 'var(--text-secondary)';
+              btn.style.borderColor = 'var(--border-color)';
+            }
+          });
+        };
+
+        styleToggleGroup('.rmode-btn', 'data-rmode', s.readerMode);
+        styleToggleGroup('.rdir-btn', 'data-rdir', s.readerDirection);
+        styleToggleGroup('.rfit-btn', 'data-rfit', s.readerFit);
+        styleToggleGroup('.rgap-btn', 'data-rgap', s.stripGap);
+        styleToggleGroup('.autoscroll-btn', 'data-autoscroll', autoScrollSpeed);
+
+        const speedNames = { '0': 'Off', '1': 'Slow', '2.2': 'Medium', '4': 'Fast' };
+        document.getElementById('autoScrollBadge').textContent = speedNames[String(autoScrollSpeed)] || 'Off';
+
+        // Brightness dimmer
+        const b = Math.max(35, Math.min(100, Number(s.brightness) || 100));
+        document.getElementById('readerBrightnessSlider').value = b;
+        document.getElementById('readerBrightnessLabel').textContent = b + '%';
+        document.getElementById('readerDimOverlay').style.opacity = ((100 - b) / 100).toFixed(2);
+
+        refreshIcons();
+      }
+
+      function setHudVisible(visible) {
+        hudVisible = visible;
+        const top = document.getElementById('pdfTopHud');
+        const bottom = document.getElementById('pdfBottomHud');
+        const pill = document.getElementById('hudRevealPill');
+        if (visible) {
+          top.classList.remove('hud-hidden-top');
+          bottom.classList.remove('hud-hidden-bottom');
+          pill.classList.add('hidden');
+        } else {
+          top.classList.add('hud-hidden-top');
+          bottom.classList.add('hud-hidden-bottom');
+          pill.classList.remove('hidden');
+          document.getElementById('pdfNotesDrawer').classList.add('hidden');
+          document.getElementById('pdfReaderSettingsDrawer').classList.add('hidden');
+        }
+      }
+
+      function stopAutoScroll() {
+        if (autoScrollRaf) {
+          cancelAnimationFrame(autoScrollRaf);
+          autoScrollRaf = null;
+        }
+        autoScrollSpeed = 0;
+        syncReaderSettingsUI();
+      }
+
+      function startAutoScroll(speed) {
+        if (autoScrollRaf) {
+          cancelAnimationFrame(autoScrollRaf);
+          autoScrollRaf = null;
+        }
+        autoScrollSpeed = Number(speed) || 0;
+        if (autoScrollSpeed <= 0) {
+          syncReaderSettingsUI();
+          return;
+        }
+        if (state.settings.readerMode !== 'strip') {
+          state.settings.readerMode = 'strip';
+          safeWriteStorage(SETTINGS_KEY, state.settings);
+          renderActiveReaderMode(pdfCurrentPage);
+        }
+        syncReaderSettingsUI();
+        const container = document.getElementById('pdfCanvasContainer');
+        const step = () => {
+          if (autoScrollSpeed <= 0 || document.getElementById('pdfReaderView').classList.contains('hidden')) {
+            autoScrollRaf = null;
+            return;
+          }
+          container.scrollTop += autoScrollSpeed * 0.7;
+          if (container.scrollTop + container.clientHeight >= container.scrollHeight - 2) {
+            stopAutoScroll();
+            showToast('Reached the end of the book');
+            return;
+          }
+          autoScrollRaf = requestAnimationFrame(step);
+        };
+        autoScrollRaf = requestAnimationFrame(step);
+      }
+
+      async function savePdfProgress(pageNum) {
+        const item = state.items.find((x) => x.id === state.activeBookId);
+        if (!item || !pdfDoc) return;
+        const clamped = Math.max(1, Math.min(pdfDoc.numPages, Number(pageNum) || 1));
+        pdfCurrentPage = clamped;
+
+        document.getElementById('pdfPageSlider').value = clamped;
+        document.getElementById('pdfPageInput').value = clamped;
+        document.getElementById('drawerCurrentPageNum').textContent = clamped;
+        document.getElementById('hudPillPageText').textContent = `${clamped} / ${pdfDoc.numPages}`;
+        document.getElementById('pdfZoomLabel').textContent = Math.round(pdfScale * 100) + '%';
+        document.getElementById('pdfPrevBtn').disabled = clamped <= 1;
+        document.getElementById('pdfNextBtn').disabled = clamped >= pdfDoc.numPages;
+
+        item.currentPage = clamped;
+        item.totalPages = pdfDoc.numPages;
+        item.lastReadAt = Date.now();
+        item.status = clamped >= pdfDoc.numPages ? 'finished' : 'reading';
+        await dbPutItem(item);
+
+        const pct = computePercent(item);
+        document.getElementById('pdfSaveStatus').textContent = `Saved · Page ${clamped} of ${pdfDoc.numPages} (${pct}%)`;
+      }
+
+      function computePageScale(baseViewport, isDouble) {
+        const container = document.getElementById('pdfCanvasContainer');
+        const fit = state.settings.readerFit || 'width';
+        const padX = isDouble ? 56 : 32;
+        const padY = 32;
+        const availW = Math.max(260, container.clientWidth - padX);
+        const availH = Math.max(300, container.clientHeight - padY);
+
+        let base = 1;
+        if (fit === 'height') {
+          base = availH / baseViewport.height;
+        } else if (fit === 'original') {
+          base = 1.15;
+        } else {
+          // width
+          const targetW = isDouble ? (availW / 2 - 8) : Math.min(920, availW);
+          base = targetW / baseViewport.width;
+        }
+        return Math.max(0.35, Math.min(3.0, base * pdfScale));
+      }
+
+      async function renderSingleOrDoublePage(pageNum) {
+        if (!pdfDoc) return;
+        const mode = state.settings.readerMode;
+        const isDouble = mode === 'double';
+        const isRtl = state.settings.readerDirection === 'rtl';
+
+        const targetPage = Math.max(1, Math.min(pdfDoc.numPages, Number(pageNum) || 1));
+
+        if (pdfRenderTask) {
+          try { pdfRenderTask.cancel(); } catch (e) {}
+        }
+
+        document.getElementById('pdfStripContainer').classList.add('hidden');
+        document.getElementById('pdfCanvasWrapper').classList.remove('hidden');
+        document.getElementById('pdfLoadingSpinner').classList.add('hidden');
+
+        const page1 = await pdfDoc.getPage(targetPage);
+        const baseVp1 = page1.getViewport({ scale: 1 });
+        const scale = computePageScale(baseVp1, isDouble);
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+
+        const hasSecond = isDouble && targetPage < pdfDoc.numPages;
+        const leftPageNum = hasSecond && isRtl ? targetPage + 1 : targetPage;
+        const rightPageNum = hasSecond ? (isRtl ? targetPage : targetPage + 1) : null;
+
+        async function drawIntoCanvas(pNum, canvasEl) {
+          const pg = await pdfDoc.getPage(pNum);
+          const vp = pg.getViewport({ scale: scale * dpr });
+          canvasEl.width = vp.width;
+          canvasEl.height = vp.height;
+          canvasEl.style.width = Math.round(vp.width / dpr) + 'px';
+          canvasEl.style.height = Math.round(vp.height / dpr) + 'px';
+          const task = pg.render({ canvasContext: canvasEl.getContext('2d'), viewport: vp });
+          pdfRenderTask = task;
+          await task.promise;
+        }
+
+        try {
+          await drawIntoCanvas(leftPageNum, document.getElementById('pdfCanvas'));
+          const secondWrap = document.getElementById('pdfCanvasSecondWrap');
+          if (rightPageNum) {
+            secondWrap.classList.remove('hidden');
+            await drawIntoCanvas(rightPageNum, document.getElementById('pdfCanvasSecond'));
+          } else {
+            secondWrap.classList.add('hidden');
+          }
+        } catch (e) {
+          return;
+        }
+
+        await savePdfProgress(targetPage);
+        document.getElementById('pdfCanvasContainer').scrollTop = 0;
+      }
+
+      async function renderStripPageSlot(pageNum, slotEl) {
+        if (!pdfDoc || stripRenderedPages.has(pageNum) || stripRenderingPages.has(pageNum)) return;
+        stripRenderingPages.add(pageNum);
+        try {
+          const page = await pdfDoc.getPage(pageNum);
+          const baseVp = page.getViewport({ scale: 1 });
+          const scale = computePageScale(baseVp, false);
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          const vp = page.getViewport({ scale: scale * dpr });
+
+          const canvas = document.createElement('canvas');
+          canvas.className = 'block max-w-full h-auto bg-white';
+          canvas.width = vp.width;
+          canvas.height = vp.height;
+          canvas.style.width = Math.round(vp.width / dpr) + 'px';
+          canvas.style.height = Math.round(vp.height / dpr) + 'px';
+
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+
+          slotEl.innerHTML = '';
+          slotEl.style.minHeight = 'auto';
+          slotEl.style.width = 'auto';
+          slotEl.appendChild(canvas);
+          stripRenderedPages.add(pageNum);
+        } catch (e) {
+          // Ignore cancelled renders
+        } finally {
+          stripRenderingPages.delete(pageNum);
+        }
+      }
+
+      async function buildLongStripView(startPage) {
+        if (!pdfDoc) return;
+        if (stripObserver) {
+          stripObserver.disconnect();
+          stripObserver = null;
+        }
+        stripRenderedPages.clear();
+        stripRenderingPages.clear();
+
+        document.getElementById('pdfCanvasWrapper').classList.add('hidden');
+        document.getElementById('pdfLoadingSpinner').classList.add('hidden');
+        const strip = document.getElementById('pdfStripContainer');
+        strip.classList.remove('hidden');
+        strip.style.gap = (Number(state.settings.stripGap) || 0) + 'px';
+        strip.innerHTML = '';
+
+        // Measure page 1 aspect ratio for clean placeholders
+        const firstPage = await pdfDoc.getPage(1);
+        const firstVp = firstPage.getViewport({ scale: 1 });
+        const estScale = computePageScale(firstVp, false);
+        const estW = Math.round(firstVp.width * estScale);
+        const estH = Math.round(firstVp.height * estScale);
+
+        const frag = document.createDocumentFragment();
+        for (let p = 1; p <= pdfDoc.numPages; p++) {
+          const slot = document.createElement('div');
+          slot.className = 'strip-page-slot relative shadow-md overflow-hidden bg-white flex items-center justify-center max-w-full';
+          slot.setAttribute('data-page-num', String(p));
+          slot.style.width = estW + 'px';
+          slot.style.minHeight = estH + 'px';
+          slot.innerHTML = `<span class="text-xs text-stone-400 font-medium">Page ${p}</span>`;
+          frag.appendChild(slot);
+        }
+        strip.appendChild(frag);
+
+        const container = document.getElementById('pdfCanvasContainer');
+
+        // Lazy-render visible pages + nearby buffer & auto-track current page
+        stripObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                const pNum = Number(entry.target.getAttribute('data-page-num'));
+                renderStripPageSlot(pNum, entry.target);
+                // Pre-render next page for silky scrolling
+                if (pNum < pdfDoc.numPages) {
+                  const nextSlot = strip.querySelector(`[data-page-num="${pNum + 1}"]`);
+                  if (nextSlot) renderStripPageSlot(pNum + 1, nextSlot);
+                }
+              }
+            });
+          },
+          { root: container, rootMargin: '600px 0px', threshold: 0.01 }
+        );
+
+        strip.querySelectorAll('.strip-page-slot').forEach((slot) => stripObserver.observe(slot));
+
+        // Jump smoothly to saved startPage and render immediately
+        const target = Math.max(1, Math.min(pdfDoc.numPages, Number(startPage) || 1));
+        const targetSlot = strip.querySelector(`[data-page-num="${target}"]`);
+        if (targetSlot) {
+          await renderStripPageSlot(target, targetSlot);
+          targetSlot.scrollIntoView({ behavior: 'auto', block: 'start' });
+        }
+        await savePdfProgress(target);
+      }
+
+      async function renderActiveReaderMode(pageNum) {
+        if (!pdfDoc) return;
+        const mode = state.settings.readerMode || 'strip';
+        if (mode === 'strip') {
+          await buildLongStripView(pageNum);
+        } else {
+          if (stripObserver) {
+            stripObserver.disconnect();
+            stripObserver = null;
+          }
+          await renderSingleOrDoublePage(pageNum);
+        }
+      }
+
+      async function goToPdfPage(pageNum) {
+        if (!pdfDoc) return;
+        const clamped = Math.max(1, Math.min(pdfDoc.numPages, Number(pageNum) || 1));
+        if (state.settings.readerMode === 'strip') {
+          const slot = document.querySelector(`#pdfStripContainer [data-page-num="${clamped}"]`);
+          if (slot) {
+            await renderStripPageSlot(clamped, slot);
+            slot.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+          await savePdfProgress(clamped);
+        } else {
+          await renderSingleOrDoublePage(clamped);
+        }
+      }
+
+      function stepPdfPage(delta) {
+        if (!pdfDoc) return;
+        const stepSize = state.settings.readerMode === 'double' ? 2 : 1;
+        goToPdfPage(pdfCurrentPage + delta * stepSize);
+      }
+
+      async function openPdfReader(item) {
+        document.getElementById('pdfReaderTitle').textContent = item.title;
+        document.getElementById('pdfScratchpad').value = item.notes || '';
+        applyPdfReaderTheme(state.settings.readerTheme || 'light');
+        setHudVisible(true);
+        syncReaderSettingsUI();
+
+        document.getElementById('pdfReaderView').classList.remove('hidden');
+        document.getElementById('pdfLoadingSpinner').classList.remove('hidden');
+        document.getElementById('pdfCanvasWrapper').classList.add('hidden');
+        document.getElementById('pdfStripContainer').classList.add('hidden');
+
+        renderPdfBookmarks(item);
+
+        const buffer = await dbGetBlob(item.id);
+        if (!buffer || !window.pdfjsLib) {
+          document.getElementById('pdfLoadingSpinner').classList.add('hidden');
+          showToast('PDF file not found locally. Please re-upload it.');
+          return;
+        }
+
+        try {
+          const dataCopy = new Uint8Array(buffer.slice(0));
+          pdfDoc = await window.pdfjsLib.getDocument({ data: dataCopy }).promise;
+
+          if (pdfDoc.numPages !== item.totalPages) {
+            item.totalPages = pdfDoc.numPages;
+            await dbPutItem(item);
+          }
+
+          const startPage = Math.max(1, Math.min(pdfDoc.numPages, Number(item.currentPage) || 1));
+          pdfCurrentPage = startPage;
+          document.getElementById('pdfPageSlider').max = pdfDoc.numPages;
+          document.getElementById('pdfPageInput').max = pdfDoc.numPages;
+          document.getElementById('pdfTotalPagesLabel').textContent = pdfDoc.numPages;
+
+          await renderActiveReaderMode(startPage);
+        } catch (err) {
+          document.getElementById('pdfLoadingSpinner').classList.add('hidden');
+          showToast('Could not render this PDF file.');
+        }
+      }
+
+      function applyPdfReaderTheme(mode) {
+        state.settings.readerTheme = mode;
+        safeWriteStorage(SETTINGS_KEY, state.settings);
+        const container = document.getElementById('pdfCanvasContainer');
+        container.classList.remove('pdf-mode-light', 'pdf-mode-sepia', 'pdf-mode-dark');
+        container.classList.add('pdf-mode-' + mode);
+        const label = mode === 'dark' ? 'Dark' : mode === 'sepia' ? 'Sepia' : 'Paper';
+        document.getElementById('pdfThemeLabel').textContent = label;
+      }
+
+      function renderPdfBookmarks(item) {
+        const list = item.bookmarks || [];
+        document.getElementById('pdfBookmarkCount').textContent = list.length;
+        const container = document.getElementById('pdfBookmarkList');
+
+        if (list.length === 0) {
+          container.innerHTML = `<p class="text-xs text-muted-c">No bookmarks yet. Save a page above to jump back anytime.</p>`;
+          return;
+        }
+
+        container.innerHTML = list
+          .slice()
+          .sort((a, b) => a.page - b.page)
+          .map((bm) => `
+            <div class="subtle rounded-xl p-2.5 flex items-start justify-between gap-2">
+              <button type="button" data-jump-page="${bm.page}" class="text-left flex-1 min-w-0">
+                <span class="text-xs font-semibold" style="color: var(--accent);">Page ${bm.page}</span>
+                ${bm.note ? `<p class="text-xs text-main mt-0.5 break-words">${escapeHtml(bm.note)}</p>` : ''}
+              </button>
+              <button type="button" data-del-bm="${bm.id}" class="text-muted-c hover:text-red-500 p-1">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `).join('');
+
+        container.querySelectorAll('[data-jump-page]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            goToPdfPage(Number(btn.getAttribute('data-jump-page')));
+          });
+        });
+        container.querySelectorAll('[data-del-bm]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const bmId = btn.getAttribute('data-del-bm');
+            item.bookmarks = (item.bookmarks || []).filter((b) => b.id !== bmId);
+            await dbPutItem(item);
+            renderPdfBookmarks(item);
+          });
+        });
+        refreshIcons();
+      }
+
+      function closePdfReader() {
+        stopAutoScroll();
+        if (stripObserver) {
+          stripObserver.disconnect();
+          stripObserver = null;
+        }
+        document.getElementById('pdfReaderView').classList.add('hidden');
+        document.getElementById('pdfNotesDrawer').classList.add('hidden');
+        document.getElementById('pdfReaderSettingsDrawer').classList.add('hidden');
+        setHudVisible(true);
+        pdfDoc = null;
+        state.activeBookId = null;
+        renderLibrary();
+      }
+
+      // ==================== WEB LINK READER / TRACKER ====================
+      function openLinkReader(item) {
+        document.getElementById('linkReaderTitle').textContent = item.title;
+        document.getElementById('linkDetailTitle').textContent = item.title;
+        document.getElementById('linkDetailAuthor').textContent = item.author || 'Saved Web Resource';
+        document.getElementById('linkDetailUrl').textContent = item.url;
+        document.getElementById('linkTagPill').textContent = item.tag || 'Web Link';
+        document.getElementById('linkOpenExternalBtn').href = item.url;
+
+        document.getElementById('linkEmbedContainer').classList.add('hidden');
+        document.getElementById('linkEmbedFrame').src = 'about:blank';
+        document.getElementById('linkToggleEmbedText').textContent = 'Try Inline Preview';
+
+        document.getElementById('linkNotesArea').value = item.notes || '';
+        syncLinkTrackerUI(item);
+        renderLinkBookmarks(item);
+
+        document.getElementById('linkReaderView').classList.remove('hidden');
+        refreshIcons();
+      }
+
+      function syncLinkTrackerUI(item) {
+        const total = Math.max(1, Number(item.totalPages) || 1);
+        const cur = Math.max(0, Math.min(total, Number(item.currentPage) || 0));
+        const pct = computePercent(item);
+
+        document.getElementById('linkPercentBadge').textContent = pct + '%';
+        const slider = document.getElementById('linkProgressSlider');
+        slider.max = total;
+        slider.value = cur;
+
+        document.getElementById('linkCurrentInput').value = cur;
+        document.getElementById('linkTotalInput').value = total;
+        document.getElementById('linkUnitLabel').textContent = item.unitLabel || 'Chapter';
+        document.getElementById('linkTotalUnitText').textContent =
+          item.unitLabel === '%' ? 'Percent' : (item.unitLabel || 'Chapter') + 's';
+        document.getElementById('linkStatusSelect').value = item.status || 'reading';
+      }
+
+      async function saveLinkProgressUpdate(item) {
+        const total = Math.max(1, Number(item.totalPages) || 1);
+        item.totalPages = total;
+        item.currentPage = Math.max(0, Math.min(total, Number(item.currentPage) || 0));
+        item.lastReadAt = Date.now();
+        if (item.currentPage >= total) {
+          item.status = 'finished';
+        } else if (item.currentPage > 0 && item.status === 'unread') {
+          item.status = 'reading';
+        }
+        await dbPutItem(item);
+        syncLinkTrackerUI(item);
+        document.getElementById('linkSaveStatus').textContent = `Saved · ${formatProgressLabel(item)}`;
+      }
+
+      function renderLinkBookmarks(item) {
+        const list = item.bookmarks || [];
+        const container = document.getElementById('linkBookmarkList');
+        if (list.length === 0) {
+          container.innerHTML = `<p class="text-xs text-muted-c">Add a quick note about where you stopped reading.</p>`;
+          return;
+        }
+        container.innerHTML = list
+          .slice()
+          .reverse()
+          .map((bm) => `
+            <div class="subtle rounded-xl p-2.5 flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-xs font-semibold" style="color: var(--accent);">${escapeHtml(item.unitLabel || 'Chapter')} ${bm.page}</span>
+                <p class="text-xs text-main mt-0.5 break-words">${escapeHtml(bm.note || 'Bookmarked position')}</p>
+              </div>
+              <button type="button" data-del-link-bm="${bm.id}" class="text-muted-c hover:text-red-500 p-1">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `).join('');
+
+        container.querySelectorAll('[data-del-link-bm]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const bmId = btn.getAttribute('data-del-link-bm');
+            item.bookmarks = (item.bookmarks || []).filter((b) => b.id !== bmId);
+            await dbPutItem(item);
+            renderLinkBookmarks(item);
+          });
+        });
+        refreshIcons();
+      }
+
+      function closeLinkReader() {
+        document.getElementById('linkReaderView').classList.add('hidden');
+        document.getElementById('linkEmbedFrame').src = 'about:blank';
+        state.activeBookId = null;
+        renderLibrary();
+      }
+
+      // ==================== ADD BOOK LOGIC ====================
+      function setAddModalTab(tab) {
+        const pdfTab = document.getElementById('tabPdfBtn');
+        const linkTab = document.getElementById('tabLinkBtn');
+        const pdfForm = document.getElementById('addPdfForm');
+        const linkForm = document.getElementById('addLinkForm');
+
+        if (tab === 'pdf') {
+          pdfTab.style.backgroundColor = 'var(--bg-surface)';
+          pdfTab.style.color = 'var(--text-primary)';
+          linkTab.style.backgroundColor = 'transparent';
+          linkTab.style.color = 'var(--text-secondary)';
+          pdfForm.classList.remove('hidden');
+          linkForm.classList.add('hidden');
+        } else {
+          linkTab.style.backgroundColor = 'var(--bg-surface)';
+          linkTab.style.color = 'var(--text-primary)';
+          pdfTab.style.backgroundColor = 'transparent';
+          pdfTab.style.color = 'var(--text-secondary)';
+          linkForm.classList.remove('hidden');
+          pdfForm.classList.add('hidden');
+        }
+      }
+
+      async function generatePdfThumbnailAndCount(arrayBuffer) {
+        if (!window.pdfjsLib) return { totalPages: 1, thumbnailDataUrl: '' };
+        try {
+          const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer.slice(0)) }).promise;
+          const page = await doc.getPage(1);
+          const vp = page.getViewport({ scale: 0.45 });
+          const canvas = document.createElement('canvas');
+          canvas.width = vp.width;
+          canvas.height = vp.height;
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+          return {
+            totalPages: doc.numPages,
+            thumbnailDataUrl: canvas.toDataURL('image/jpeg', 0.72)
+          };
+        } catch (e) {
+          return { totalPages: 1, thumbnailDataUrl: '' };
+        }
+      }
+
+      function promptDeleteBook(id) {
+        const item = state.items.find((x) => x.id === id);
+        if (!item) return;
+        state.pendingDeleteId = id;
+        document.getElementById('deleteModalText').textContent =
+          `Remove "${item.title}" and all saved bookmarks/progress from your device?`;
+        document.getElementById('deleteModal').classList.remove('hidden');
+      }
+
+      function refreshIcons() {
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      }
+
+      // ==================== EVENT LISTENERS ====================
+      function bindEvents() {
+        // Theme cycle
+        document.getElementById('themeCycleBtn').addEventListener('click', () => {
+          const order = ['light', 'sepia', 'dark'];
+          const next = order[(order.indexOf(state.settings.theme) + 1) % order.length];
+          applyTheme(next);
+        });
+
+        // Header Lock / PIN button
+        document.getElementById('lockHeaderBtn').addEventListener('click', () => {
+          if (state.settings.pinHash) {
+            showLockScreen();
+          } else {
+            document.getElementById('settingsModal').classList.remove('hidden');
+            document.getElementById('newPinInput').focus();
+          }
+        });
+
+        // PIN keypad
+        document.querySelectorAll('.pin-key').forEach((btn) => {
+          btn.addEventListener('click', () => handlePinDigit(btn.getAttribute('data-pin')));
+        });
+        document.getElementById('pinBackBtn').addEventListener('click', () => {
+          pinBuffer = pinBuffer.slice(0, -1);
+          updatePinDots();
+        });
+        document.getElementById('pinClearBtn').addEventListener('click', () => {
+          pinBuffer = '';
+          updatePinDots();
+        });
+
+        // Filters, search, sort
+        document.querySelectorAll('#filterTabs .filter-tab').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.filter = btn.getAttribute('data-filter');
+            renderLibrary();
+          });
+        });
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+          state.search = e.target.value;
+          renderLibrary();
+        });
+        document.getElementById('sortSelect').addEventListener('change', (e) => {
+          state.sort = e.target.value;
+          renderLibrary();
+        });
+
+        // Add Book Modal open/close
+        const openAdd = () => {
+          state.selectedPdfFile = null;
+          document.getElementById('addPdfForm').reset();
+          document.getElementById('addLinkForm').reset();
+          document.getElementById('pdfFileNameLabel').textContent = 'Tap to choose a PDF from iPad Files or Computer';
+          setAddModalTab('pdf');
+          document.getElementById('addBookModal').classList.remove('hidden');
+        };
+        document.getElementById('openAddModalBtn').addEventListener('click', openAdd);
+        document.getElementById('emptyAddBtn').addEventListener('click', openAdd);
+        document.getElementById('closeAddModalBtn').addEventListener('click', () => {
+          document.getElementById('addBookModal').classList.add('hidden');
+        });
+        document.getElementById('cancelPdfBtn').addEventListener('click', () => {
+          document.getElementById('addBookModal').classList.add('hidden');
+        });
+        document.getElementById('cancelLinkBtn').addEventListener('click', () => {
+          document.getElementById('addBookModal').classList.add('hidden');
+        });
+        document.getElementById('tabPdfBtn').addEventListener('click', () => setAddModalTab('pdf'));
+        document.getElementById('tabLinkBtn').addEventListener('click', () => setAddModalTab('link'));
+
+        // PDF Dropzone & File Picker
+        const dropZone = document.getElementById('pdfDropZone');
+        const fileInput = document.getElementById('pdfFileInput');
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          dropZone.style.borderColor = 'var(--accent)';
+        });
+        dropZone.addEventListener('dragleave', () => {
+          dropZone.style.borderColor = 'var(--border-color)';
+        });
+        dropZone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dropZone.style.borderColor = 'var(--border-color)';
+          const file = e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) handlePdfFileSelected(file);
+        });
+        fileInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) handlePdfFileSelected(file);
+        });
+
+        function handlePdfFileSelected(file) {
+          if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+            showToast('Please choose a valid PDF file.');
+            return;
+          }
+          state.selectedPdfFile = file;
+          document.getElementById('pdfFileNameLabel').textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+          const titleEl = document.getElementById('pdfTitleInput');
+          if (!titleEl.value.trim()) {
+            titleEl.value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
+          }
+        }
+
+        // Submit PDF
+        document.getElementById('addPdfForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (!state.selectedPdfFile) {
+            showToast('Please select a PDF file first.');
+            return;
+          }
+          const submitBtn = document.getElementById('submitPdfBtn');
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Saving PDF...';
+
+          try {
+            const arrayBuffer = await state.selectedPdfFile.arrayBuffer();
+            const meta = await generatePdfThumbnailAndCount(arrayBuffer);
+            const id = generateId();
+            const item = {
+              id,
+              type: 'pdf',
+              title: document.getElementById('pdfTitleInput').value.trim() || state.selectedPdfFile.name,
+              author: document.getElementById('pdfAuthorInput').value.trim(),
+              tag: document.getElementById('pdfTagInput').value.trim(),
+              url: '',
+              coverIndex: state.items.length % COVER_PALETTES.length,
+              thumbnailDataUrl: meta.thumbnailDataUrl,
+              currentPage: 1,
+              totalPages: meta.totalPages,
+              unitLabel: 'Page',
+              status: 'unread',
+              bookmarks: [],
+              notes: '',
+              addedAt: Date.now(),
+              lastReadAt: Date.now(),
+              fileSize: arrayBuffer.byteLength
+            };
+
+            await dbPutBlob(id, arrayBuffer);
+            await dbPutItem(item);
+            state.items.push(item);
+
+            document.getElementById('addBookModal').classList.add('hidden');
+            renderLibrary();
+            showToast(`Saved "${item.title}" (${item.totalPages} pages)`);
+          } catch (err) {
+            showToast('Failed to save PDF. Please try again.');
+          } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Save PDF';
+          }
+        });
+
+        // Link unit change helper
+        document.getElementById('linkUnitSelect').addEventListener('change', (e) => {
+          if (e.target.value === '%') {
+            document.getElementById('linkTotalAddInput').value = 100;
+          }
+        });
+
+        // Submit Web Link
+        document.getElementById('addLinkForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const url = document.getElementById('linkUrlInput').value.trim();
+          const title = document.getElementById('linkTitleInput').value.trim();
+          if (!url || !title) return;
+
+          const unit = document.getElementById('linkUnitSelect').value;
+          const total = Math.max(1, Number(document.getElementById('linkTotalAddInput').value) || (unit === '%' ? 100 : 20));
+          const item = {
+            id: generateId(),
+            type: 'link',
+            title,
+            author: document.getElementById('linkAuthorInput').value.trim(),
+            tag: document.getElementById('linkTagAddInput').value.trim() || 'Web Book',
+            url,
+            coverIndex: state.items.length % COVER_PALETTES.length,
+            thumbnailDataUrl: '',
+            currentPage: 0,
+            totalPages: total,
+            unitLabel: unit,
+            status: 'unread',
+            bookmarks: [],
+            notes: '',
+            addedAt: Date.now(),
+            lastReadAt: Date.now(),
+            fileSize: 0
+          };
+
+          await dbPutItem(item);
+          state.items.push(item);
+          document.getElementById('addBookModal').classList.add('hidden');
+          renderLibrary();
+          showToast(`Saved link "${item.title}"`);
+        });
+
+        // PDF Reader Controls
+        document.getElementById('pdfBackBtn').addEventListener('click', closePdfReader);
+        document.getElementById('pdfPrevBtn').addEventListener('click', () => stepPdfPage(-1));
+        document.getElementById('pdfNextBtn').addEventListener('click', () => stepPdfPage(1));
+        document.getElementById('pdfPageSlider').addEventListener('change', (e) => {
+          goToPdfPage(Number(e.target.value));
+        });
+        document.getElementById('pdfPageInput').addEventListener('change', (e) => {
+          goToPdfPage(Number(e.target.value));
+        });
+        document.getElementById('pdfZoomInBtn').addEventListener('click', () => {
+          pdfScale = Math.min(2.4, +(pdfScale + 0.15).toFixed(2));
+          renderActiveReaderMode(pdfCurrentPage);
+        });
+        document.getElementById('pdfZoomOutBtn').addEventListener('click', () => {
+          pdfScale = Math.max(0.6, +(pdfScale - 0.15).toFixed(2));
+          renderActiveReaderMode(pdfCurrentPage);
+        });
+        document.getElementById('pdfThemeBtn').addEventListener('click', () => {
+          const order = ['light', 'sepia', 'dark'];
+          const next = order[(order.indexOf(state.settings.readerTheme || 'light') + 1) % order.length];
+          applyPdfReaderTheme(next);
+        });
+
+        // Quick Mode Cycle (Long Strip -> Single -> Double)
+        document.getElementById('pdfQuickModeBtn').addEventListener('click', () => {
+          const order = ['strip', 'single', 'double'];
+          const next = order[(order.indexOf(state.settings.readerMode || 'strip') + 1) % order.length];
+          state.settings.readerMode = next;
+          if (next !== 'strip') stopAutoScroll();
+          safeWriteStorage(SETTINGS_KEY, state.settings);
+          syncReaderSettingsUI();
+          renderActiveReaderMode(pdfCurrentPage);
+          showToast(next === 'strip' ? 'Long Strip mode' : next === 'double' ? 'Double Page spread' : 'Single Page mode');
+        });
+
+        // Reader Settings Drawer toggle
+        document.getElementById('pdfReaderSettingsBtn').addEventListener('click', () => {
+          document.getElementById('pdfNotesDrawer').classList.add('hidden');
+          document.getElementById('pdfReaderSettingsDrawer').classList.toggle('hidden');
+          syncReaderSettingsUI();
+        });
+        document.getElementById('closeReaderSettingsBtn').addEventListener('click', () => {
+          document.getElementById('pdfReaderSettingsDrawer').classList.add('hidden');
+        });
+
+        // Reader Layout Mode buttons
+        document.querySelectorAll('.rmode-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.settings.readerMode = btn.getAttribute('data-rmode');
+            if (state.settings.readerMode !== 'strip') stopAutoScroll();
+            safeWriteStorage(SETTINGS_KEY, state.settings);
+            syncReaderSettingsUI();
+            renderActiveReaderMode(pdfCurrentPage);
+          });
+        });
+
+        // Reading Direction buttons (LTR / RTL)
+        document.querySelectorAll('.rdir-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.settings.readerDirection = btn.getAttribute('data-rdir');
+            safeWriteStorage(SETTINGS_KEY, state.settings);
+            syncReaderSettingsUI();
+            if (state.settings.readerMode === 'double') {
+              renderActiveReaderMode(pdfCurrentPage);
+            }
+            showToast(state.settings.readerDirection === 'rtl' ? 'Right-to-Left (Manga)' : 'Left-to-Right');
+          });
+        });
+
+        // Fit Mode buttons
+        document.querySelectorAll('.rfit-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.settings.readerFit = btn.getAttribute('data-rfit');
+            pdfScale = 1.0;
+            safeWriteStorage(SETTINGS_KEY, state.settings);
+            syncReaderSettingsUI();
+            renderActiveReaderMode(pdfCurrentPage);
+          });
+        });
+
+        // Strip Gap buttons
+        document.querySelectorAll('.rgap-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.settings.stripGap = Number(btn.getAttribute('data-rgap'));
+            safeWriteStorage(SETTINGS_KEY, state.settings);
+            syncReaderSettingsUI();
+            document.getElementById('pdfStripContainer').style.gap = state.settings.stripGap + 'px';
+          });
+        });
+
+        // Auto-Scroll speed buttons
+        document.querySelectorAll('.autoscroll-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            startAutoScroll(Number(btn.getAttribute('data-autoscroll')));
+          });
+        });
+
+        // Brightness slider
+        document.getElementById('readerBrightnessSlider').addEventListener('input', (e) => {
+          state.settings.brightness = Number(e.target.value);
+          safeWriteStorage(SETTINGS_KEY, state.settings);
+          syncReaderSettingsUI();
+        });
+
+        // HUD Reveal Pill
+        document.getElementById('hudRevealPill').addEventListener('click', () => setHudVisible(true));
+
+        // Notes & Bookmarks Drawer toggle
+        document.getElementById('pdfDrawerToggleBtn').addEventListener('click', () => {
+          document.getElementById('pdfReaderSettingsDrawer').classList.add('hidden');
+          document.getElementById('pdfNotesDrawer').classList.toggle('hidden');
+        });
+        document.getElementById('pdfCloseDrawerBtn').addEventListener('click', () => {
+          document.getElementById('pdfNotesDrawer').classList.add('hidden');
+        });
+        document.getElementById('pdfAddBookmarkBtn').addEventListener('click', async () => {
+          const item = state.items.find((x) => x.id === state.activeBookId);
+          if (!item) return;
+          const noteInput = document.getElementById('pdfBookmarkNoteInput');
+          item.bookmarks = item.bookmarks || [];
+          item.bookmarks.push({
+            id: 'bm_' + Date.now(),
+            page: pdfCurrentPage || 1,
+            note: noteInput.value.trim(),
+            createdAt: Date.now()
+          });
+          noteInput.value = '';
+          await dbPutItem(item);
+          renderPdfBookmarks(item);
+          showToast(`Bookmarked page ${pdfCurrentPage}`);
+        });
+        document.getElementById('pdfScratchpad').addEventListener('input', async (e) => {
+          const item = state.items.find((x) => x.id === state.activeBookId);
+          if (!item) return;
+          item.notes = e.target.value;
+          await dbPutItem(item);
+        });
+
+        // Long Strip scroll tracking (auto-saves exact page as you scroll!)
+        const pdfContainer = document.getElementById('pdfCanvasContainer');
+        pdfContainer.addEventListener('scroll', () => {
+          if (state.settings.readerMode !== 'strip' || !pdfDoc) return;
+          clearTimeout(stripScrollSaveTimer);
+          stripScrollSaveTimer = setTimeout(() => {
+            const slots = document.querySelectorAll('#pdfStripContainer .strip-page-slot');
+            if (!slots.length) return;
+            const containerRect = pdfContainer.getBoundingClientRect();
+            const probeY = containerRect.top + containerRect.height * 0.35;
+            let activePage = pdfCurrentPage;
+            for (const slot of slots) {
+              const r = slot.getBoundingClientRect();
+              if (r.top <= probeY && r.bottom >= probeY) {
+                activePage = Number(slot.getAttribute('data-page-num'));
+                break;
+              }
+            }
+            if (activePage !== pdfCurrentPage) {
+              savePdfProgress(activePage);
+            }
+          }, 120);
+        }, { passive: true });
+
+        // Tap-to-hide HUD (center) + Left/Right edge tap turn (Single/Double mode)
+        pdfContainer.addEventListener('click', (e) => {
+          if (!pdfDoc) return;
+          const rect = pdfContainer.getBoundingClientRect();
+          const relX = (e.clientX - rect.left) / rect.width;
+          const isRtl = state.settings.readerDirection === 'rtl';
+
+          if (state.settings.readerMode !== 'strip') {
+            if (relX < 0.28) {
+              stepPdfPage(isRtl ? 1 : -1);
+              return;
+            }
+            if (relX > 0.72) {
+              stepPdfPage(isRtl ? -1 : 1);
+              return;
+            }
+          }
+          // Center tap toggles immersive HUD
+          setHudVisible(!hudVisible);
+        });
+
+        // Swipe gestures for iPad PDF turning (Single/Double mode)
+        pdfContainer.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+        pdfContainer.addEventListener('touchend', (e) => {
+          if (!pdfDoc || state.settings.readerMode === 'strip' || e.changedTouches.length !== 1) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy)) return;
+          const isRtl = state.settings.readerDirection === 'rtl';
+          if (dx < -60) stepPdfPage(isRtl ? -1 : 1);
+          else if (dx > 60) stepPdfPage(isRtl ? 1 : -1);
+        }, { passive: true });
+
+        // Keyboard shortcuts for PDF reader
+        document.addEventListener('keydown', (e) => {
+          if (document.getElementById('pdfReaderView').classList.contains('hidden')) return;
+          if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+          const isRtl = state.settings.readerDirection === 'rtl';
+          if (e.key === 'ArrowRight') stepPdfPage(isRtl ? -1 : 1);
+          if (e.key === 'ArrowLeft') stepPdfPage(isRtl ? 1 : -1);
+          if (e.key === 'h' || e.key === 'H') setHudVisible(!hudVisible);
+          if (e.key === 'Escape') closePdfReader();
+        });
+
+        // Web Link Reader controls
+        document.getElementById('linkBackBtn').addEventListener('click', closeLinkReader);
+        document.getElementById('linkToggleEmbedBtn').addEventListener('click', () => {
+          const item = state.items.find((x) => x.id === state.activeBookId);
+          if (!item) return;
+          const wrap = document.getElementById('linkEmbedContainer');
+          const frame = document.getElementById('linkEmbedFrame');
+          if (wrap.classList.contains('hidden')) {
+            frame.src = item.url;
+            wrap.classList.remove('hidden');
+            document.getElementById('linkToggleEmbedText').textContent = 'Hide Inline Preview';
+          } else {
+            frame.src = 'about:blank';
+            wrap.classList.add('hidden');
+            document.getElementById('linkToggleEmbedText').textContent = 'Try Inline Preview';
+          }
+        });
+        document.getElementById('linkCloseEmbedBtn').addEventListener('click', () => {
+          document.getElementById('linkEmbedFrame').src = 'about:blank';
+          document.getElementById('linkEmbedContainer').classList.add('hidden');
+          document.getElementById('linkToggleEmbedText').textContent = 'Try Inline Preview';
+        });
+        document.getElementById('linkProgressSlider').addEventListener('input', (e) => {
+          const item = state.items.find((x) => x.id === state.activeBookId);
+          if (!item) return;
+          item.currentPage = Number(e.target.value);
+          saveLinkProgressUpdate(item);
+        });
+        document.getElementById('linkIncBtn').addEventListener('click', () => {
+          const item = state.items.find((x) => x.id === state.activeBookId);
+          if (!item) return;
+          item.currentPage = Math.min(item.totalPages, (Number(item.currentPage) || 0) + 1);
+          saveLinkProgressUpdate(item);
+        });
+        document.getElementById('linkDecBtn').addEventListener('click', () => {
+          const item = state.items.find((x) => x.id === state.activeBookId);
+          if (!item) return;
+          item.currentPage = Math.max(0, (Number(item.currentPage) || 0) - 1);
+          saveLinkProgressUpdate(item);
+        });
+        document.getElementById('linkCurrentInput').addEventListener('change', (e) => {
+          const item = state.items.find((x) => x.id === state.activeBookId);
+          if (!item) return;
+          item.currentPage = Number(e.target.value) || 0;
+          saveLinkProgressUpdate(item);
+        });
+        document.getElementById('linkTotalInput').addEventListener('change', (e) => {
+          const item = state.items.find((x) => x.id === state.activeBookId);
+          if (!item) return;
+          item.totalPages = Math.max(1, Number(e.target.value) || 1);
+          saveLinkProgressUpdate(item);
+        });
+        document.getElementById('linkStatusSelect').addEventListener('change', (e) => {
+          const item = state.items.find((x) => x.id === state.activeBookId);
+          if (!item) return;
+          item.status = e.target.value;
+          if (item.status === 'finished') item.currentPage = item.totalPages;
+          saveLinkProgressUpdate(item);
+        });
+        document.getElementById('linkAddBookmarkBtn').addEventListener('click', async () => {
+          const item = state.items.find((x) => x.id === state.activeBookId);
+          if (!item) return;
+          const inp = document.getElementById('linkBookmarkNoteInput');
+          item.bookmarks = item.bookmarks || [];
+          item.bookmarks.push({
+            id: 'bm_' + Date.now(),
+            page: item.currentPage || 0,
+            note: inp.value.trim() || `Stopped at ${item.unitLabel || 'Chapter'} ${item.currentPage || 0}`,
+            createdAt: Date.now()
+          });
+          inp.value = '';
+          await dbPutItem(item);
+          renderLinkBookmarks(item);
+          showToast('Position bookmark saved');
+        });
+        document.getElementById('linkNotesArea').addEventListener('input', async (e) => {
+          const item = state.items.find((x) => x.id === state.activeBookId);
+          if (!item) return;
+          item.notes = e.target.value;
+          await dbPutItem(item);
+        });
+
+        // Settings & PIN Modal
+        document.getElementById('settingsBtn').addEventListener('click', () => {
+          document.getElementById('newPinInput').value = '';
+          updatePinUI();
+          document.getElementById('settingsModal').classList.remove('hidden');
+        });
+        document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+          document.getElementById('settingsModal').classList.add('hidden');
+        });
+        document.getElementById('savePinBtn').addEventListener('click', async () => {
+          const raw = document.getElementById('newPinInput').value.trim();
+          if (!/^\d{4}$/.test(raw)) {
+            showToast('Please enter exactly 4 digits.');
+            return;
+          }
+          state.settings.pinHash = await hashPin(raw);
+          safeWriteStorage(SETTINGS_KEY, state.settings);
+          document.getElementById('newPinInput').value = '';
+          updatePinUI();
+          showToast('Private 4-digit PIN enabled');
+        });
+        document.getElementById('removePinBtn').addEventListener('click', () => {
+          state.settings.pinHash = null;
+          safeWriteStorage(SETTINGS_KEY, state.settings);
+          updatePinUI();
+          showToast('PIN lock removed');
+        });
+
+        // Export & Import JSON Backup
+        document.getElementById('exportBackupBtn').addEventListener('click', () => {
+          const payload = {
+            app: 'Folio Private Reading Vault',
+            exportedAt: new Date().toISOString(),
+            items: state.items
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'folio-library-backup.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('Backup exported');
+        });
+
+        const importInput = document.getElementById('importBackupInput');
+        document.getElementById('importBackupBtn').addEventListener('click', () => importInput.click());
+        importInput.addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            if (!parsed || !Array.isArray(parsed.items)) {
+              showToast('Invalid backup file format.');
+              return;
+            }
+            let imported = 0;
+            for (const item of parsed.items) {
+              if (item && item.id && item.title) {
+                await dbPutItem(item);
+                const idx = state.items.findIndex((x) => x.id === item.id);
+                if (idx >= 0) state.items[idx] = item;
+                else state.items.push(item);
+                imported++;
+              }
+            }
+            renderLibrary();
+            showToast(`Imported ${imported} library item${imported === 1 ? '' : 's'}`);
+          } catch (err) {
+            showToast('Could not read backup JSON file.');
+          }
+          importInput.value = '';
+        });
+
+        // Delete confirmation modal
+        document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
+          state.pendingDeleteId = null;
+          document.getElementById('deleteModal').classList.add('hidden');
+        });
+        document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+          if (!state.pendingDeleteId) return;
+          await dbDeleteItem(state.pendingDeleteId);
+          state.items = state.items.filter((x) => x.id !== state.pendingDeleteId);
+          state.pendingDeleteId = null;
+          document.getElementById('deleteModal').classList.add('hidden');
+          renderLibrary();
+          showToast('Removed from library');
+        });
+      }
+
+      // ==================== BOOTSTRAP ====================
+      async function init() {
+        const savedSettings = safeReadStorage(SETTINGS_KEY, null);
+        if (savedSettings) {
+          state.settings = Object.assign(state.settings, savedSettings);
+        }
+        applyTheme(state.settings.theme || 'light');
+
+        const ok = await initDB();
+        document.getElementById('storageBadge').textContent = ok
+          ? 'Local IndexedDB Active'
+          : 'Local Session Storage';
+
+        state.items = await dbGetAllItems();
+        await seedStarterItemsIfEmpty();
+
+        bindEvents();
+        updatePinUI();
+        renderLibrary();
+
+        if (state.settings.pinHash) {
+          showLockScreen();
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
