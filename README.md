@@ -21,12 +21,12 @@ Saving online books or PDFs to your iPad Home Screen normally loses your reading
 - **Eye Comfort:** **Paper (Light)**, **Sepia**, and **Dark** reading modes plus a **Screen Brightness** dimmer slider (`35%–100%`).
 - **Automatic Progress Saving:** Every page turn or scroll position saves automatically so you always resume on the exact page you left off.
 - **Bookmarks & Notes:** Save page bookmarks with notes and a persistent book-level scratchpad.
+- **iPad Portrait & Landscape Ready:** Safe-area top and bottom bars built for fullscreen Home Screen use.
 
-### Online Book & Web Link Tracker
-- Save URLs to web novels, online textbooks, documentation, or long-form articles.
-- Track progress by **Chapters**, **Pages**, or **Percentage (%)** with `+1 / -1` buttons and a smooth progress slider.
-- Save position bookmarks ("Stopped halfway down section 3") and reading notes.
-- Open links directly in a new tab or test an optional inline preview.
+### Direct `.pdf` Link Import & Web Link Reader
+- **Auto-Import `.pdf` Links:** Paste any `.pdf` URL in **Add Book → Online Link** and Folio automatically downloads and imports it into your local library as a regular PDF (with a clean 2-step **Download → Import** prompt if a site blocks direct browser fetching).
+- **Fullscreen Web Link Reader:** Saved online books, web novels, and documentation open directly fullscreen with a compact `- / +` quick progress stepper in the top bar and a slide-out **Progress & Notes** drawer.
+- **Flexible Progress Tracking:** Track by **Chapters**, **Pages**, or **Percentage (%)**, save position bookmarks, and keep persistent reading notes.
 
 ### Privacy & Local-First Storage
 - **100% Private on Your Device:** All uploaded PDFs, saved links, bookmarks, notes, and reading progress stay exclusively in your browser's local `IndexedDB` (`FolioPrivateVaultDB`). Nothing is ever sent to GitHub or any external server.
@@ -48,10 +48,3 @@ Folio is a single static file (`index.html`) with no build step or backend requi
 1. Fork this repository (or download `index.html`).
 2. Go to **Settings → Pages** in your repository.
 3. Under **Build and deployment**, select **Deploy from a branch**, choose `main` and `/ (root)`, and click **Save**.
-
-## Tech Stack
-
-- Single-file HTML / CSS / Vanilla JavaScript
-- [PDF.js](https://mozilla.github.io/pdf.js/) for client-side PDF rendering
-- [Tailwind CSS](https://tailwindcss.com/) & [Lucide Icons](https://lucide.dev/)
-- Browser `IndexedDB` + `localStorage` for offline-friendly local persistence
