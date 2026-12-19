@@ -630,7 +630,7 @@
           <a id="linkOpenExternalBtn" href="#" target="_blank" rel="noopener noreferrer" class="h-9 px-3 rounded-xl btn-accent text-xs font-semibold flex items-center gap-1.5 transition shrink-0">
             <i data-lucide="external-link" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Open</span>
-          </a>
+          </a> <button id="linkAttachPdfBtn" type="button" title="Attach downloaded PDF for full Long Strip mode" class="h-9 px-3 rounded-xl surface border text-xs font-medium text-main flex items-center gap-1.5 hover:opacity-80 transition"><i data-lucide="file-up" class="w-4 h-4"></i><span class="hidden lg:inline">Attach PDF</span></button> <input id="linkAttachPdfInput" type="file" accept="application/pdf,.pdf" class="hidden" />
         </div>
       </div>
     </div>
@@ -853,7 +853,7 @@
             <button id="removePinBtn" type="button" class="hidden h-9 px-3 rounded-xl subtle text-xs font-medium text-red-600">Remove PIN</button>
           </div>
         </div>
-
+        <div class="space-y-3 pt-4 border-t" style="border-color: var(--border-color);"><div class="flex items-center justify-between"><span class="font-semibold text-sm text-main flex items-center gap-1.5"><i data-lucide="globe" class="w-4 h-4"></i><span>Private PDF Proxy (Optional)</span></span></div><p class="text-xs text-sub">Paste your own Cloudflare Worker URL to open any remote .pdf link directly in Long Strip mode and cache it locally.</p><div class="flex flex-wrap gap-2"><input id="proxyUrlInput" type="url" placeholder="https://your-worker.workers.dev" class="flex-1 min-w-[200px] h-9 px-3 rounded-xl surface border text-xs text-main focus:outline-none" /><button id="saveProxyBtn" type="button" class="h-9 px-4 rounded-xl btn-accent text-xs font-semibold">Save</button><button id="clearProxyBtn" type="button" class="h-9 px-3 rounded-xl subtle text-xs font-medium text-sub">Clear</button></div></div>
         <!-- iPad Home Screen Guide -->
         <div class="subtle rounded-2xl p-4 space-y-2.5">
           <h4 class="font-semibold text-sm text-main flex items-center gap-1.5">
@@ -939,7 +939,7 @@
         filter: 'all',
         search: '',
         sort: 'recent',
-        settings: {
+        settings: { proxyUrl: '',
           theme: 'light',
           readerTheme: 'light',
           readerMode: 'strip',     // 'strip' | 'single' | 'double'
@@ -1945,7 +1945,7 @@
 
         try {
           if (remoteUrl) {
-            pdfDoc = await window.pdfjsLib.getDocument({ url: remoteUrl, withCredentials: false }).promise;
+            let loadedViaProxy = false; if (state.settings.proxyUrl) { try { const base = state.settings.proxyUrl.replace(/\/+$/, ''); const res = await fetch(base + '?url=' + encodeURIComponent(remoteUrl)); if (res.ok) { const buf = await res.arrayBuffer(); await dbPutBlob(item.id, buf); pdfDoc = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise; loadedViaProxy = true; } } catch (proxyErr) {} } if (!loadedViaProxy) pdfDoc = await window.pdfjsLib.getDocument({ url: remoteUrl, withCredentials: false }).promise;
           } else {
             const dataCopy = new Uint8Array(buffer.slice(0));
             pdfDoc = await window.pdfjsLib.getDocument({ data: dataCopy }).promise;
@@ -2049,7 +2049,7 @@
         document.getElementById('linkOpenExternalBtn').href = item.url;
 
         document.getElementById('linkTrackerDrawer').classList.add('hidden');
-        document.getElementById('linkEmbedFrame').src = item.url;
+        document.getElementById('linkEmbedFrame').src = isPdfUrl(item.url) ? 'https://docs.google.com/gview?embedded=true&url=' + encodeURIComponent(item.url) : item.url;
         document.getElementById('linkToggleEmbedText').textContent = 'Progress & Notes';
 
         document.getElementById('linkNotesArea').value = item.notes || '';
@@ -2605,7 +2605,7 @@
         });
 
         // Web Link Reader controls
-        document.getElementById('linkBackBtn').addEventListener('click', closeLinkReader);
+        document.getElementById('linkBackBtn').addEventListener('click', closeLinkReader); document.getElementById('linkAttachPdfBtn').addEventListener('click', () => document.getElementById('linkAttachPdfInput').click()); document.getElementById('linkAttachPdfInput').addEventListener('change', async (e) => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; const item = state.items.find(i => i.id === state.activeBookId); if (!item) return; try { const buf = await file.arrayBuffer(); const meta = await generatePdfThumbnailAndCount(buf); await dbPutBlob(item.id, buf); item.type = 'pdf'; item.totalPages = meta.totalPages; item.thumbnailDataUrl = meta.thumbnailDataUrl; item.unitLabel = 'Page'; item.fileSize = buf.byteLength; await dbPutItem(item); document.getElementById('linkReaderView').classList.add('hidden'); document.getElementById('linkEmbedFrame').src = 'about:blank'; showToast('PDF attached — opened in Long Strip mode'); await openPdfReader(item, null); } catch (err) { showToast('Could not read attached PDF.'); } });
         document.getElementById('linkToggleEmbedBtn').addEventListener('click', () => {
         const drawer = document.getElementById('linkTrackerDrawer');
         drawer.classList.toggle('hidden');
@@ -2688,7 +2688,7 @@
 
         // Settings & PIN Modal
         document.getElementById('settingsBtn').addEventListener('click', () => {
-          document.getElementById('newPinInput').value = '';
+          document.getElementById('newPinInput').value = ''; document.getElementById('proxyUrlInput').value = state.settings.proxyUrl || '';
           updatePinUI();
           document.getElementById('settingsModal').classList.remove('hidden');
         });
@@ -2703,7 +2703,7 @@
           }
           state.settings.pinHash = await hashPin(raw);
           safeWriteStorage(SETTINGS_KEY, state.settings);
-          document.getElementById('newPinInput').value = '';
+          document.getElementById('newPinInput').value = ''; document.getElementById('proxyUrlInput').value = state.settings.proxyUrl || '';
           updatePinUI();
           showToast('Private 4-digit PIN enabled');
         });
@@ -2713,7 +2713,7 @@
           updatePinUI();
           showToast('PIN lock removed');
         });
-
+      document.getElementById('saveProxyBtn').addEventListener('click', () => { state.settings.proxyUrl = document.getElementById('proxyUrlInput').value.trim(); safeWriteStorage(SETTINGS_KEY, state.settings); showToast('Private PDF proxy saved'); }); document.getElementById('clearProxyBtn').addEventListener('click', () => { state.settings.proxyUrl = ''; document.getElementById('proxyUrlInput').value = ''; safeWriteStorage(SETTINGS_KEY, state.settings); showToast('Private PDF proxy cleared'); });
         // Export & Import JSON Backup
         document.getElementById('exportBackupBtn').addEventListener('click', () => {
           const payload = {
