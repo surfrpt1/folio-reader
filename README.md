@@ -8,11 +8,11 @@ A single-file, local-first web reading app designed to be added to your **iPad H
 
 ## Why Folio?
 
-Saving online books or PDFs to your iPad Home Screen normally loses your reading position whenever Safari reloads the tab. Folio solves that by combining a built-in **MangaFire-style PDF reader**, an **online book link tracker**, and **100% local IndexedDB storage** in a single self-contained HTML file.
+Saving online books or PDFs to your iPad Home Screen normally loses your reading position whenever Safari reloads the tab. Folio solves that by combining a built-in **manga & webtoon-style PDF reader**, an **online book link tracker**, and **100% local IndexedDB storage** in a single self-contained HTML file.
 
 ## Features
 
-### MangaFire-Style PDF Reader
+### Manga & Webtoon-Style PDF Reader
 - **Reading Layouts:** Switch anytime between **Long Strip** (continuous vertical scroll with lazy loading), **Single Page**, and **Double Page Spread** (great for iPad landscape and manga).
 - **Reading Direction:** Toggle **Left → Right (LTR)** or **Right → Left (RTL)**—automatically adjusts spreads, tap zones, and keyboard navigation.
 - **Page Fit & Zoom:** Choose **Fit Width**, **Fit Height**, **Original**, or custom zoom controls.
