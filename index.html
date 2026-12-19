@@ -364,7 +364,7 @@
     </footer>
   </div>
 
-  <!-- ==================== PDF READER VIEW (MANGAFIRE-STYLE) ==================== -->
+  <!-- ==================== PDF READER VIEW (MANGA-STYLE) ==================== -->
   <div id="pdfReaderView" class="hidden fixed inset-0 z-40 flex flex-col" style="background-color: var(--bg-app);">
     <!-- Brightness Dimmer Overlay -->
     <div id="readerDimOverlay" class="pointer-events-none fixed inset-0 z-30 bg-black transition-opacity duration-150" style="opacity: 0;"></div>
@@ -406,7 +406,7 @@
           <span id="pdfThemeLabel" class="hidden lg:inline">Paper</span>
         </button>
 
-        <!-- MangaFire-style Reader Settings Menu -->
+        <!-- Manga-style Reader Settings Menu -->
         <button id="pdfReaderSettingsBtn" type="button" title="Reader Settings (Layout, Direction, Fit, Brightness, Auto-Scroll)" class="h-9 px-2.5 rounded-xl surface border text-xs font-medium text-main flex items-center gap-1 hover:opacity-80 transition">
           <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
           <span class="hidden sm:inline">Reader</span>
@@ -450,7 +450,7 @@
         <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
       </button>
 
-      <!-- MangaFire-Style Reader Settings Drawer -->
+      <!-- Manga-Style Reader Settings Drawer -->
       <aside id="pdfReaderSettingsDrawer" class="hidden w-80 max-w-[88vw] border-l surface flex flex-col shrink-0 overflow-hidden z-20">
         <div class="p-4 border-b flex items-center justify-between" style="border-color: var(--border-color);">
           <h3 class="font-semibold text-sm text-main flex items-center gap-1.5">
@@ -1063,7 +1063,7 @@
         const pagesText = [
           [
             'Welcome to Folio',
-            'Your Private MangaFire-Style iPad Reader',
+            'Your Private Manga-Style iPad Reader',
             '',
             'Scroll smoothly down in Long Strip mode, or tap "Reader"',
             'in the top bar to switch to Single Page or Double Spread!',
@@ -1073,7 +1073,7 @@
             'for immersive edge-to-edge reading.'
           ],
           [
-            'Page 2: MangaFire-Style Controls',
+            'Page 2: Manga-Style Controls',
             '',
             '1. Long Strip / Single / Double Page Spreads',
             '   Choose seamless vertical scrolling or classic page turns.',
@@ -1270,7 +1270,7 @@
           unitLabel: 'Page',
           status: 'reading',
           bookmarks: [
-            { id: 'bm_1', page: 2, note: 'MangaFire-style controls overview', createdAt: now - 300000 }
+            { id: 'bm_1', page: 2, note: 'Manga-style controls overview', createdAt: now - 300000 }
           ],
           notes: 'Tap "Reader" inside the PDF viewer to switch between Long Strip, Single Page, and Double Spread.',
           addedAt: now - 600000,
@@ -1561,7 +1561,7 @@
         }
       }
 
-      // ==================== MANGAFIRE-STYLE PDF READER ====================
+      // ==================== MANGA-STYLE PDF READER ====================
       function syncReaderSettingsUI() {
         const s = state.settings;
         const modeLabels = { strip: 'Long Strip', single: 'Single Page', double: 'Double Page' };
