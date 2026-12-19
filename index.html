@@ -7,7 +7,7 @@
 
   <!-- iPad / iOS Add to Home Screen (PWA) Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Folio" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#FAF8F5" id="metaThemeColor" />
@@ -81,8 +81,15 @@
       padding: 0;
       min-height: 100vh;
       transition: background-color 0.2s ease, color 0.2s ease;
-      padding-top: env(safe-area-inset-top);
-      padding-bottom: env(safe-area-inset-bottom);
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    .safe-top { padding-top: env(safe-area-inset-top, 0px); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    @media all and (display-mode: standalone) {
+      .safe-top { padding-top: max(env(safe-area-inset-top, 0px), 24px); }
+      .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom, 0px), 12px); }
     }
 
     .font-serif-editorial {
@@ -185,7 +192,7 @@
 <body data-theme="light">
 
   <!-- ==================== PIN LOCK SCREEN ==================== -->
-  <div id="pinLockScreen" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center p-6 backdrop-blur-xl" style="background-color: var(--bg-app);">
+  <div id="pinLockScreen" class="safe-top hidden fixed inset-0 z-50 flex flex-col items-center justify-center p-6 backdrop-blur-xl" style="background-color: var(--bg-app);">
     <div class="w-full max-w-xs text-center">
       <div class="mx-auto mb-5 w-14 h-14 rounded-2xl flex items-center justify-center shadow-md" style="background-color: var(--text-primary); color: var(--bg-app);">
         <i data-lucide="lock" class="w-7 h-7"></i>
@@ -223,7 +230,7 @@
   <!-- ==================== LIBRARY VIEW ==================== -->
   <div id="libraryView" class="min-h-screen flex flex-col">
     <!-- Top Navbar -->
-    <header class="sticky top-0 z-30 border-b backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg-app) 88%, transparent); border-color: var(--border-color);">
+    <header class="safe-top sticky top-0 z-30 border-b backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg-app) 88%, transparent); border-color: var(--border-color);">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm" style="background-color: var(--text-primary); color: var(--bg-app);">
@@ -370,7 +377,8 @@
     <div id="readerDimOverlay" class="pointer-events-none fixed inset-0 z-30 bg-black transition-opacity duration-150" style="opacity: 0;"></div>
 
     <!-- Reader Top Bar (HUD) -->
-    <div id="pdfTopHud" class="hud-bar relative z-20 h-14 px-3 sm:px-5 border-b surface flex items-center justify-between gap-2 shrink-0">
+    <div id="pdfTopHud" class="safe-top hud-bar relative z-20 border-b surface shrink-0">
+      <div class="h-14 px-3 sm:px-5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
         <button id="pdfBackBtn" type="button" class="h-9 px-3 rounded-xl subtle text-sm font-medium text-main flex items-center gap-1.5 hover:opacity-80 transition shrink-0">
           <i data-lucide="arrow-left" class="w-4 h-4"></i>
@@ -418,6 +426,7 @@
           <span class="hidden md:inline">Notes</span>
           <span id="pdfBookmarkCount" class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold" style="background-color: var(--accent-soft); color: var(--accent);">0</span>
         </button>
+      </div>
       </div>
     </div>
 
@@ -571,7 +580,7 @@
     </div>
 
     <!-- Reader Bottom Navigation Bar (HUD) -->
-    <div id="pdfBottomHud" class="hud-bar relative z-20 px-3 sm:px-6 py-3 border-t surface flex items-center gap-3 shrink-0">
+    <div id="pdfBottomHud" class="safe-bottom hud-bar relative z-20 px-3 sm:px-6 py-3 border-t surface flex items-center gap-3 shrink-0">
       <button id="pdfPrevBtn" type="button" class="h-10 px-3.5 rounded-xl subtle text-sm font-medium text-main flex items-center gap-1 hover:opacity-80 active:scale-95 transition">
         <i data-lucide="chevron-left" class="w-4 h-4"></i>
         <span class="hidden sm:inline">Prev</span>
@@ -595,7 +604,8 @@
   <!-- ==================== WEB LINK READER / TRACKER VIEW ==================== -->
   <div id="linkReaderView" class="hidden fixed inset-0 z-40 flex flex-col" style="background-color: var(--bg-app);">
     <!-- Top Bar -->
-    <div class="h-14 px-3 sm:px-6 border-b surface flex items-center justify-between gap-2 shrink-0">
+    <div id="linkTopHud" class="safe-top border-b surface shrink-0">
+      <div class="h-14 px-3 sm:px-5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
         <button id="linkBackBtn" type="button" class="h-9 px-3 rounded-xl subtle text-sm font-medium text-main flex items-center gap-1.5 hover:opacity-80 transition shrink-0">
           <i data-lucide="arrow-left" class="w-4 h-4"></i>
@@ -607,44 +617,45 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
-        <a id="linkOpenExternalBtn" href="#" target="_blank" rel="noopener noreferrer" class="h-9 px-3.5 rounded-xl btn-accent text-xs sm:text-sm font-medium flex items-center gap-1.5 shadow-sm">
-          <i data-lucide="external-link" class="w-4 h-4"></i>
-          <span>Open Book Link</span>
-        </a>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div class="flex items-center gap-1 subtle border rounded-xl px-1.5 h-9">
+            <button id="linkQuickDecBtn" type="button" class="w-6 h-6 rounded-lg surface border flex items-center justify-center text-xs font-bold text-main hover:opacity-80" title="Previous">−</button>
+            <span id="linkQuickProgressLabel" class="text-xs font-semibold text-main px-1.5 whitespace-nowrap">0/0</span>
+            <button id="linkQuickIncBtn" type="button" class="w-6 h-6 rounded-lg surface border flex items-center justify-center text-xs font-bold text-main hover:opacity-80" title="Next">+</button>
+          </div>
+          <button id="linkToggleEmbedBtn" type="button" class="h-9 px-3 rounded-xl surface border text-xs font-semibold text-main flex items-center gap-1.5 hover:opacity-80 transition shrink-0">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+            <span id="linkToggleEmbedText" class="hidden sm:inline">Progress &amp; Notes</span>
+          </button>
+          <a id="linkOpenExternalBtn" href="#" target="_blank" rel="noopener noreferrer" class="h-9 px-3 rounded-xl btn-accent text-xs font-semibold flex items-center gap-1.5 transition shrink-0">
+            <i data-lucide="external-link" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Open</span>
+          </a>
+        </div>
       </div>
     </div>
 
-    <!-- Body -->
-    <div class="flex-1 overflow-y-auto p-4 sm:p-6">
-      <div class="max-w-3xl mx-auto space-y-5">
-        <!-- Link Info Card -->
-        <div class="surface border rounded-2xl p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-          <div class="min-w-0 flex-1">
+    <!-- Body: Direct Fullscreen Iframe + Slide-out Tracker Drawer -->
+    <div id="linkEmbedContainer" class="relative flex-1 flex overflow-hidden">
+      <iframe id="linkEmbedFrame" title="Online Book Preview" class="w-full flex-1 bg-white border-0" sandbox="allow-same-origin allow-scripts allow-popups allow-forms"></iframe>
+      <aside id="linkTrackerDrawer" class="hidden w-80 sm:w-96 max-w-full border-l surface flex flex-col shrink-0 z-20 h-full overflow-hidden">
+        <div class="px-4 py-3 border-b flex items-center justify-between shrink-0">
+          <h4 class="font-semibold text-sm text-main">Progress &amp; Notes</h4>
+          <button id="linkCloseEmbedBtn" type="button" class="text-xs font-medium text-muted-c hover:text-main">Close</button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4 space-y-5">
+          <!-- Link Info Card -->
+          <div class="surface border rounded-2xl p-4">
             <div class="flex items-center gap-2 mb-1">
               <span class="text-[11px] font-semibold uppercase px-2 py-0.5 rounded-md" style="background-color: var(--accent-soft); color: var(--accent);">Online Book Link</span>
               <span id="linkTagPill" class="text-[11px] px-2 py-0.5 rounded-md subtle text-sub"></span>
             </div>
-            <h3 id="linkDetailTitle" class="font-serif-editorial text-2xl font-semibold text-main"></h3>
-            <p id="linkDetailAuthor" class="text-sm text-sub mb-2"></p>
+            <h3 id="linkDetailTitle" class="font-serif-editorial text-xl font-semibold text-main"></h3>
+            <p id="linkDetailAuthor" class="text-sm text-sub mb-1"></p>
             <p id="linkDetailUrl" class="text-xs text-muted-c truncate"></p>
           </div>
-          <button id="linkToggleEmbedBtn" type="button" class="h-9 px-3.5 rounded-xl surface border text-xs font-medium text-sub hover:text-main flex items-center gap-1.5 shrink-0">
-            <i data-lucide="layout-panel-top" class="w-4 h-4"></i>
-            <span id="linkToggleEmbedText">Try Inline Preview</span>
-          </button>
-        </div>
 
-        <!-- Optional Inline Iframe Preview -->
-        <div id="linkEmbedContainer" class="hidden surface border rounded-2xl overflow-hidden">
-          <div class="px-4 py-2.5 subtle border-b flex items-center justify-between text-xs text-sub">
-            <span>Inline preview (some sites block embedding — use "Open Book Link" above if blank)</span>
-            <button id="linkCloseEmbedBtn" type="button" class="text-main font-medium hover:underline">Hide</button>
-          </div>
-          <iframe id="linkEmbedFrame" title="Online Book Preview" class="w-full h-[460px] bg-white border-0" sandbox="allow-same-origin allow-scripts allow-popups allow-forms"></iframe>
-        </div>
-
-        <!-- Tactile Progress Tracker -->
+          <!-- Tactile Progress Tracker -->
         <div class="surface border rounded-2xl p-5 space-y-5">
           <div class="flex items-center justify-between">
             <div>
@@ -708,7 +719,8 @@
             <textarea id="linkNotesArea" rows="7" placeholder="Save quotes, chapter recaps, or thoughts..." class="flex-1 w-full p-3 rounded-xl surface border text-sm text-main focus:outline-none resize-none"></textarea>
           </div>
         </div>
-      </div>
+        </div>
+      </aside>
     </div>
   </div>
 
@@ -1556,6 +1568,13 @@
 
         if (item.type === 'pdf') {
           await openPdfReader(item);
+        } else if (item.type === 'link' && /\.pdf([?#].*)?$/i.test(item.url || '')) {
+          try {
+            await openPdfReader(item, item.url);
+          } catch (err) {
+            console.warn('Remote PDF blocked by CORS or failed to load, opening link directly:', err);
+            openLinkReader(item);
+          }
         } else {
           openLinkReader(item);
         }
@@ -1896,7 +1915,7 @@
         goToPdfPage(pdfCurrentPage + delta * stepSize);
       }
 
-      async function openPdfReader(item) {
+      async function openPdfReader(item, remoteUrl = null) {
         document.getElementById('pdfReaderTitle').textContent = item.title;
         document.getElementById('pdfScratchpad').value = item.notes || '';
         applyPdfReaderTheme(state.settings.readerTheme || 'light');
@@ -1910,16 +1929,27 @@
 
         renderPdfBookmarks(item);
 
-        const buffer = await dbGetBlob(item.id);
-        if (!buffer || !window.pdfjsLib) {
+        let buffer = null;
+        if (!remoteUrl) {
+          buffer = await dbGetBlob(item.id);
+          if (!buffer || !window.pdfjsLib) {
+            document.getElementById('pdfLoadingSpinner').classList.add('hidden');
+            showToast('PDF file not found locally. Please re-upload it.');
+            return;
+          }
+        } else if (!window.pdfjsLib) {
           document.getElementById('pdfLoadingSpinner').classList.add('hidden');
-          showToast('PDF file not found locally. Please re-upload it.');
-          return;
+          document.getElementById('pdfReaderView').classList.add('hidden');
+          throw new Error('PDF.js unavailable');
         }
 
         try {
-          const dataCopy = new Uint8Array(buffer.slice(0));
-          pdfDoc = await window.pdfjsLib.getDocument({ data: dataCopy }).promise;
+          if (remoteUrl) {
+            pdfDoc = await window.pdfjsLib.getDocument({ url: remoteUrl, withCredentials: false }).promise;
+          } else {
+            const dataCopy = new Uint8Array(buffer.slice(0));
+            pdfDoc = await window.pdfjsLib.getDocument({ data: dataCopy }).promise;
+          }
 
           if (pdfDoc.numPages !== item.totalPages) {
             item.totalPages = pdfDoc.numPages;
@@ -1935,6 +1965,10 @@
           await renderActiveReaderMode(startPage);
         } catch (err) {
           document.getElementById('pdfLoadingSpinner').classList.add('hidden');
+          if (remoteUrl) {
+            document.getElementById('pdfReaderView').classList.add('hidden');
+            throw err;
+          }
           showToast('Could not render this PDF file.');
         }
       }
@@ -2014,9 +2048,9 @@
         document.getElementById('linkTagPill').textContent = item.tag || 'Web Link';
         document.getElementById('linkOpenExternalBtn').href = item.url;
 
-        document.getElementById('linkEmbedContainer').classList.add('hidden');
-        document.getElementById('linkEmbedFrame').src = 'about:blank';
-        document.getElementById('linkToggleEmbedText').textContent = 'Try Inline Preview';
+        document.getElementById('linkTrackerDrawer').classList.add('hidden');
+        document.getElementById('linkEmbedFrame').src = item.url;
+        document.getElementById('linkToggleEmbedText').textContent = 'Progress & Notes';
 
         document.getElementById('linkNotesArea').value = item.notes || '';
         syncLinkTrackerUI(item);
@@ -2032,6 +2066,8 @@
         const pct = computePercent(item);
 
         document.getElementById('linkPercentBadge').textContent = pct + '%';
+        const ql = document.getElementById('linkQuickProgressLabel');
+        if (ql) ql.textContent = cur + '/' + total;
         const slider = document.getElementById('linkProgressSlider');
         slider.max = total;
         slider.value = cur;
@@ -2571,25 +2607,25 @@
         // Web Link Reader controls
         document.getElementById('linkBackBtn').addEventListener('click', closeLinkReader);
         document.getElementById('linkToggleEmbedBtn').addEventListener('click', () => {
-          const item = state.items.find((x) => x.id === state.activeBookId);
-          if (!item) return;
-          const wrap = document.getElementById('linkEmbedContainer');
-          const frame = document.getElementById('linkEmbedFrame');
-          if (wrap.classList.contains('hidden')) {
-            frame.src = item.url;
-            wrap.classList.remove('hidden');
-            document.getElementById('linkToggleEmbedText').textContent = 'Hide Inline Preview';
-          } else {
-            frame.src = 'about:blank';
-            wrap.classList.add('hidden');
-            document.getElementById('linkToggleEmbedText').textContent = 'Try Inline Preview';
-          }
-        });
-        document.getElementById('linkCloseEmbedBtn').addEventListener('click', () => {
-          document.getElementById('linkEmbedFrame').src = 'about:blank';
-          document.getElementById('linkEmbedContainer').classList.add('hidden');
-          document.getElementById('linkToggleEmbedText').textContent = 'Try Inline Preview';
-        });
+        const drawer = document.getElementById('linkTrackerDrawer');
+        drawer.classList.toggle('hidden');
+      });
+      document.getElementById('linkCloseEmbedBtn').addEventListener('click', () => {
+        document.getElementById('linkTrackerDrawer').classList.add('hidden');
+      });
+      document.getElementById('linkQuickDecBtn').addEventListener('click', () => {
+        const item = state.items.find((x) => x.id === state.activeBookId);
+        if (!item) return;
+        item.currentPage = Math.max(0, (Number(item.currentPage) || 0) - 1);
+        saveLinkProgressUpdate(item);
+      });
+      document.getElementById('linkQuickIncBtn').addEventListener('click', () => {
+        const item = state.items.find((x) => x.id === state.activeBookId);
+        if (!item) return;
+        const total = Math.max(1, Number(item.totalPages) || 1);
+        item.currentPage = Math.min(total, (Number(item.currentPage) || 0) + 1);
+        saveLinkProgressUpdate(item);
+      });
         document.getElementById('linkProgressSlider').addEventListener('input', (e) => {
           const item = state.items.find((x) => x.id === state.activeBookId);
           if (!item) return;
