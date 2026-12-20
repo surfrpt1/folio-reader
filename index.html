@@ -15,7 +15,7 @@
   <!-- Inline SVG App Icon for iPad Home Screen -->
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="apple-touch-icon.png" />
-  
+    <link rel="manifest" href="manifest.json" />
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -2784,7 +2784,19 @@
           showLockScreen();
         }
       }
-
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').then(() => {
+            return navigator.serviceWorker.ready;
+          }).then(() => {
+            const badge = document.getElementById('storageBadge');
+            if (badge) badge.textContent = 'Offline-Ready · Local IndexedDB';
+            if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+              fetch(window.pdfjsLib.GlobalWorkerOptions.workerSrc).catch(() => {});
+            }
+          }).catch(() => {});
+        });
+      }
       window.addEventListener('DOMContentLoaded', init);
     })();
   </script>
