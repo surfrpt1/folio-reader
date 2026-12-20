@@ -1,6 +1,12 @@
-# Folio — Private iPad Reading Vault
+<p align="center">
+  <img src="apple-touch-icon.png" alt="Folio App Icon" width="96" height="96" style="border-radius: 22px;" />
+</p>
 
-A single-file, local-first web reading app designed to be added to your **iPad Home Screen** (or any desktop/mobile browser) for reading PDFs and tracking online books with persistent progress—without accounts, servers, or cloud uploads.
+<h1 align="center">Folio — Private iPad Reading Vault</h1>
+
+<p align="center">
+  An offline-first, zero-backend PWA for reading PDFs and tracking online books on iPad—with persistent reading progress, manga &amp; webtoon reading modes, and 100% local storage.
+</p>
 
 **Live App:** [surfrpt1.github.io/folio-reader](https://surfrpt1.github.io/folio-reader/)
 
@@ -8,43 +14,65 @@ A single-file, local-first web reading app designed to be added to your **iPad H
 
 ## Why Folio?
 
-Saving online books or PDFs to your iPad Home Screen normally loses your reading position whenever Safari reloads the tab. Folio solves that by combining a built-in **manga & webtoon-style PDF reader**, an **online book link tracker**, and **100% local IndexedDB storage** in a single self-contained HTML file.
+Adding online books or PDFs to your iPad Home Screen normally loses your place whenever Safari reloads the tab and stops working the moment you go offline. Folio solves both with a zero-build, local-first PWA: all uploaded PDFs, bookmarks, notes, and exact page numbers live privately in your device's `IndexedDB`, and a Service Worker caches the app and PDF engine for full Airplane Mode reading.
+
+---
 
 ## Features
 
+### Offline-First PWA
+- **True Offline Reading:** `sw.js` caches the app shell (`index.html`, `manifest.json`, `apple-touch-icon.png`), UI libraries, and the PDF.js worker automatically on first load.
+- **Persistent Local Database:** Full PDF binaries, thumbnails, bookmarks, notes, and reading positions are stored locally in `IndexedDB` (`FolioPrivateVaultDB`).
+- **Live Readiness Indicator:** Once cached, the footer updates to **`Offline-Ready · Local IndexedDB`**.
+
 ### Manga & Webtoon-Style PDF Reader
-- **Reading Layouts:** Switch anytime between **Long Strip** (continuous vertical scroll with lazy loading), **Single Page**, and **Double Page Spread** (great for iPad landscape and manga).
-- **Reading Direction:** Toggle **Left → Right (LTR)** or **Right → Left (RTL)**—automatically adjusts spreads, tap zones, and keyboard navigation.
-- **Page Fit & Zoom:** Choose **Fit Width**, **Fit Height**, **Original**, or custom zoom controls.
-- **Long Strip Controls:** Adjustable page gaps (**Seamless**, **Tight**, **Cozy**) and **Auto-Scroll** (`Off`, `Slow`, `Medium`, `Fast`).
-- **Immersive Fullscreen Reading:** Tap the center of any page (or press `H`) to hide/show toolbars.
-- **Eye Comfort:** **Paper (Light)**, **Sepia**, and **Dark** reading modes plus a **Screen Brightness** dimmer slider (`35%–100%`).
-- **Automatic Progress Saving:** Every page turn or scroll position saves automatically so you always resume on the exact page you left off.
-- **Bookmarks & Notes:** Save page bookmarks with notes and a persistent book-level scratchpad.
-- **iPad Portrait & Landscape Ready:** Safe-area top and bottom bars built for fullscreen Home Screen use.
+- **Three Reading Layouts:** Switch anytime between **Long Strip** (lazy-loaded continuous vertical scroll), **Single Page**, and **Double Page Spread** (ideal for iPad landscape).
+- **Reading Direction:** Toggle **Left → Right (LTR)** or **Right → Left (RTL)**—automatically adapts spreads, tap zones, and keyboard navigation.
+- **Page Fit & Strip Controls:** Choose **Fit Width**, **Fit Height**, **Original**, custom zoom, **Strip Gap** (`Seamless`, `Tight`, `Cozy`), and hands-free **Auto-Scroll** (`Off`, `Slow`, `Medium`, `Fast`).
+- **Eye Comfort & Immersion:** **Paper**, **Sepia**, and **Dark** reading themes, a **Screen Brightness** dimmer (`35%–100%`), and tap-center immersive fullscreen mode (or press `H`).
+- **Automatic Progress & Notes:** Every page turn or Long Strip scroll saves your exact page automatically, alongside page bookmarks and a persistent book scratchpad.
+- **iPad Safe-Area Polish:** Portrait and landscape safe-area padding keeps controls clear of the iPadOS status bar and Home indicator.
 
-### Direct `.pdf` Link Import & Web Link Reader
-- **Auto-Import `.pdf` Links:** Paste any `.pdf` URL in **Add Book → Online Link** and Folio automatically downloads and imports it into your local library as a regular PDF (with a clean 2-step **Download → Import** prompt if a site blocks direct browser fetching).
-- **Fullscreen Web Link Reader:** Saved online books, web novels, and documentation open directly fullscreen with a compact `- / +` quick progress stepper in the top bar and a slide-out **Progress & Notes** drawer.
-- **Flexible Progress Tracking:** Track by **Chapters**, **Pages**, or **Percentage (%)**, save position bookmarks, and keep persistent reading notes.
+### Smart `.pdf` Link Auto-Import & Fullscreen Web Reader
+- **Direct `.pdf` URL Auto-Import:** Paste any `.pdf` link in **Add Book → Online Link** and Folio attempts to fetch and store it directly as a local offline PDF. If the remote host blocks cross-origin downloads (CORS), an inline 2-step **Download PDF → Import Downloaded PDF** flow lets you import it in seconds.
+- **Fullscreen Web Link Reader:** Regular online books and web articles open directly fullscreen with a compact `- / +` quick progress stepper in the top bar and a slide-out **Progress & Notes** drawer.
 
-### Privacy & Local-First Storage
-- **100% Private on Your Device:** All uploaded PDFs, saved links, bookmarks, notes, and reading progress stay exclusively in your browser's local `IndexedDB` (`FolioPrivateVaultDB`). Nothing is ever sent to GitHub or any external server.
-- **Optional 4-Digit PIN Lock:** Lock the library with a locally hashed (SHA-256) 4-digit passcode for casual on-device privacy.
+### Privacy & Backup
+- **Zero Server Storage:** Even when hosted on a public GitHub Pages repo, GitHub only serves the empty static app code. Your PDFs, links, notes, and progress never leave your device.
+- **Optional 4-Digit PIN Lock:** Locally hashes your passcode with SHA-256 in `localStorage` for casual on-device privacy (paired with your iPad's Face ID / Touch ID / Passcode as the primary OS security layer).
 - **JSON Backup & Restore:** Export and import your links, bookmarks, notes, and reading progress anytime.
 
 ---
 
-## Use on iPad as a Home Screen App
+## Project Architecture
 
-1. Open **[surfrpt1.github.io/folio-reader](https://surfrpt1.github.io/folio-reader/)** in **Safari on iPad** (avoid Private Browsing so Safari preserves local storage).
-2. Tap the **Share** button (square with upward arrow) and select **Add to Home Screen**.
-3. Launch **Folio** from your Home Screen to read fullscreen with persistent local storage.
+Zero build tools, zero npm dependencies, and zero backend servers:
 
-## Self-Hosting Your Own Copy
+| File | Purpose |
+| :--- | :--- |
+| `index.html` | Self-contained SPA: library UI, PDF.js reader, fullscreen link reader, IndexedDB layer, PIN lock, and SW registration |
+| `sw.js` | Service Worker implementing network-first navigation with offline fallback and stale-while-revalidate asset caching |
+| `manifest.json` | Web App Manifest configuring standalone Home Screen display, scope, theme color, and icon |
+| `apple-touch-icon.png` | Custom `180×180` PNG app icon and browser favicon |
 
-Folio is a single static file (`index.html`) with no build step or backend required:
+---
 
-1. Fork this repository (or download `index.html`).
-2. Go to **Settings → Pages** in your repository.
-3. Under **Build and deployment**, select **Deploy from a branch**, choose `main` and `/ (root)`, and click **Save**.
+## Setup on iPad
+
+1. Open the live app in **Safari on iPad** (use normal browsing, not Private Browsing, so Safari preserves local storage).
+2. Tap **Share → Add to Home Screen** and launch **Folio** from your Home Screen.
+3. Wait once while online until the bottom-right footer shows **`Offline-Ready · Local IndexedDB`**—after that, your local PDFs work completely offline in Airplane Mode.
+
+## Self-Host Your Own Copy
+
+1. Fork this repository.
+2. Open **Settings → Pages**.
+3. Under **Build and deployment**, choose **Deploy from a branch** → `main` → `/ (root)` and click **Save**.
+
+---
+
+## Known Browser Limitations
+
+- **CORS-Protected `.pdf` URLs:** Browser security prevents static sites from silently fetching PDFs from hosts that disallow cross-origin requests. Folio handles this cleanly with the inline Download → Import fallback.
+- **External Web Links Offline:** Locally uploaded/imported PDFs work 100% offline, while external website links still require internet to load the remote page (their saved progress and notes remain accessible offline).
+- **iPadOS Storage Persistence:** Always use Folio from your **Home Screen icon** rather than temporary or Private Safari tabs, and periodically export a JSON backup from **iPad & Backup**.
