@@ -2701,6 +2701,7 @@
         // Tap-to-hide HUD (center) + Left/Right edge tap turn (Single/Double mode)
         pdfContainer.addEventListener('click', (e) => {
           if (!pdfDoc) return;
+      if (window.FolioPdfTools && window.FolioPdfTools.isInkActive && window.FolioPdfTools.isInkActive()) return;
           const rect = pdfContainer.getBoundingClientRect();
           const relX = (e.clientX - rect.left) / rect.width;
           const isRtl = state.settings.readerDirection === 'rtl';
@@ -2721,12 +2722,14 @@
 
         // Swipe gestures for iPad PDF turning (Single/Double mode)
         pdfContainer.addEventListener('touchstart', (e) => {
+      if (window.FolioPdfTools && window.FolioPdfTools.isInkActive && window.FolioPdfTools.isInkActive()) return;
           if (e.touches.length === 1) {
             touchStartX = e.touches[0].clientX;
             touchStartY = e.touches[0].clientY;
           }
         }, { passive: true });
         pdfContainer.addEventListener('touchend', (e) => {
+      if (window.FolioPdfTools && window.FolioPdfTools.isInkActive && window.FolioPdfTools.isInkActive()) return;
           if (!pdfDoc || state.settings.readerMode === 'strip' || e.changedTouches.length !== 1) return;
           const dx = e.changedTouches[0].clientX - touchStartX;
           const dy = e.changedTouches[0].clientY - touchStartY;
@@ -2958,7 +2961,7 @@
           getActiveBook: () => state.items.find((x) => x.id === state.activeBookId) || null,
           getCurrentPage: () => pdfCurrentPage,
           getPdfScale: () => pdfScale,
-          setPdfScale: (s) => { pdfScale = s; },
+          setPdfScale: (s) => { pdfScale = Math.max(0.6, Math.min(3.0, s)); const zl = document.getElementById('pdfZoomLabel'); if (zl) zl.textContent = Math.round(pdfScale * 100) + '%'; if (pdfDoc) renderActiveReaderMode(pdfCurrentPage); },
           goToPdfPage,
           renderActiveReaderMode,
           syncReaderSettingsUI
