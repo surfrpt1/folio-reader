@@ -1,4 +1,4 @@
-const CACHE_NAME = 'folio-reader-v2.1';
+const CACHE_NAME = 'folio-reader-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,11 +6,15 @@ const CORE_ASSETS = [
   './folio-vault.js',
   './folio-formats.js',
   './folio-pdf-tools.js',
+  './folio-v3-ui.js',
+  './folio-v3-tts.js',
+  './folio-v3-study.js',
   './manifest.json',
   './apple-touch-icon.png'
 ];
 const CDN_ASSETS = [
-  'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'
+  'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'
 ];
 
 self.addEventListener('install', (event) => {
