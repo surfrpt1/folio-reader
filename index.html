@@ -28,6 +28,7 @@
   <!-- PDF.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
   <style>
     :root {
       --bg-app: #FAF8F5;
@@ -1481,6 +1482,7 @@
         if (window.FolioVault) window.FolioVault.renderShelfBar();
         const q = state.search.trim().toLowerCase();
         let list = state.items.filter((item) => {
+          if (item.deletedAt) return false;
           if (state.filter === 'pdf' && item.type !== 'pdf') return false;
           if (state.filter === 'epub' && item.type !== 'epub') return false;
           if (state.filter === 'cbz' && item.type !== 'cbz') return false;
@@ -2150,6 +2152,8 @@
         if (nvBar) nvBar.classList.add('hidden');
         if (window.FolioPdfTools) window.FolioPdfTools.setInkMode(false);
         if (window.FolioVault) window.FolioVault.stopReadingTimer();
+        if (window.FolioTTS) window.FolioTTS.close();
+        if (window.FolioV3Study) window.FolioV3Study.hideRuler();
         setHudVisible(true);
         if (pdfDoc && typeof pdfDoc.destroy === 'function') { try { pdfDoc.destroy(); } catch (e) {} }
         pdfDoc = null;
@@ -2915,12 +2919,15 @@
         });
         document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
           if (!state.pendingDeleteId) return;
-          await dbDeleteItem(state.pendingDeleteId);
-          state.items = state.items.filter((x) => x.id !== state.pendingDeleteId);
+          const toTrash = state.items.find((x) => x.id === state.pendingDeleteId);
+          if (toTrash) {
+            toTrash.deletedAt = Date.now();
+            await dbPutItem(toTrash);
+          }
           state.pendingDeleteId = null;
           document.getElementById('deleteModal').classList.add('hidden');
           renderLibrary();
-          showToast('Removed from library');
+          showToast('Moved to Recently Deleted (30 days)');
         });
       }
 
@@ -2941,12 +2948,14 @@
         await seedStarterItemsIfEmpty();
 
         if (window.FolioV2UI) window.FolioV2UI.inject();
+        if (window.FolioV3UI) window.FolioV3UI.inject();
         window.FolioApp = {
           state,
           dbPutItem,
           dbGetBlob,
           dbPutBlob,
           dbDeleteBlob,
+          dbDeleteItem,
           renderLibrary,
           openBook,
           showToast,
@@ -2971,6 +2980,8 @@
         if (window.FolioVault) window.FolioVault.init();
         if (window.FolioFormats) window.FolioFormats.init();
         if (window.FolioPdfTools) window.FolioPdfTools.init();
+        if (window.FolioTTS) window.FolioTTS.init();
+        if (window.FolioV3Study) window.FolioV3Study.init();
         updatePinUI();
         renderLibrary();
 
@@ -2998,5 +3009,8 @@
   <script src="./folio-vault.js"></script>
   <script src="./folio-formats.js"></script>
   <script src="./folio-pdf-tools.js"></script>
+  <script src="./folio-v3-ui.js"></script>
+  <script src="./folio-v3-tts.js"></script>
+  <script src="./folio-v3-study.js"></script>
 </body>
 </html>
