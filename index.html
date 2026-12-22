@@ -27,7 +27,7 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <!-- PDF.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
       --bg-app: #FAF8F5;
@@ -936,6 +936,8 @@
       let state = {
         items: [],
         filter: 'all',
+        activeShelf: 'all',
+        groupSeries: false,
         search: '',
         sort: 'recent',
         settings: {
@@ -1031,7 +1033,7 @@
       function computePercent(item) {
         const total = Math.max(1, Number(item.totalPages) || 1);
         const cur = Math.max(0, Math.min(total, Number(item.currentPage) || 0));
-        if (item.type === 'pdf') {
+        if (item.type === 'pdf' || item.type === 'cbz' || item.type === 'epub') {
           if (cur <= 1 && item.status === 'unread') return 0;
           return Math.min(100, Math.round((cur / total) * 100));
         }
@@ -1040,7 +1042,7 @@
 
       function formatProgressLabel(item) {
         const pct = computePercent(item);
-        if (item.type === 'pdf') {
+        if (item.type === 'pdf' || item.type === 'cbz') {
           const cur = Math.max(1, Number(item.currentPage) || 1);
           const tot = Math.max(1, Number(item.totalPages) || 1);
           return `Page ${cur} of ${tot} (${pct}%)`;
@@ -1258,6 +1260,17 @@
         });
       }
 
+      function dbDeleteBlob(id) {
+        memoryBlobs.delete(id);
+        if (!usingIndexedDB || !db) return Promise.resolve();
+        return new Promise((resolve) => {
+          const tx = db.transaction('blobs', 'readwrite');
+          tx.objectStore('blobs').delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+
       // ==================== SEED STARTER LIBRARY ====================
       async function seedStarterItemsIfEmpty() {
         if (state.items.length > 0) return;
@@ -1439,10 +1452,11 @@
         if (heroItem) {
           heroSection.classList.remove('hidden');
           document.getElementById('heroCoverWrap').innerHTML = renderCoverMarkup(heroItem, false);
-          document.getElementById('heroTypeBadge').textContent = heroItem.type === 'pdf' ? 'PDF Document' : 'Online Link';
+          const heroBadgeMap = { pdf: 'PDF Document', epub: 'EPUB Book', cbz: 'CBZ Comic', link: 'Online Link' };
+          document.getElementById('heroTypeBadge').textContent = heroBadgeMap[heroItem.type] || 'Book';
           document.getElementById('heroLastRead').textContent = 'Opened ' + formatRelativeTime(heroItem.lastReadAt || heroItem.addedAt);
           document.getElementById('heroTitle').textContent = heroItem.title;
-          document.getElementById('heroAuthor').textContent = heroItem.author || (heroItem.type === 'link' ? heroItem.url : 'Local PDF');
+          document.getElementById('heroAuthor').textContent = heroItem.author || (heroItem.type === 'link' ? heroItem.url : `Local ${(heroItem.type || 'file').toUpperCase()}`);
           const pct = computePercent(heroItem);
           document.getElementById('heroProgressBar').style.width = pct + '%';
           document.getElementById('heroProgressText').textContent = formatProgressLabel(heroItem);
@@ -1464,14 +1478,18 @@
           }
         });
 
+        if (window.FolioVault) window.FolioVault.renderShelfBar();
         const q = state.search.trim().toLowerCase();
         let list = state.items.filter((item) => {
           if (state.filter === 'pdf' && item.type !== 'pdf') return false;
+          if (state.filter === 'epub' && item.type !== 'epub') return false;
+          if (state.filter === 'cbz' && item.type !== 'cbz') return false;
           if (state.filter === 'link' && item.type !== 'link') return false;
           if (state.filter === 'reading' && item.status !== 'reading') return false;
           if (state.filter === 'finished' && item.status !== 'finished') return false;
+          if (state.activeShelf && state.activeShelf !== 'all' && item.shelf !== state.activeShelf) return false;
           if (q) {
-            const hay = `${item.title} ${item.author || ''} ${item.tag || ''} ${item.url || ''}`.toLowerCase();
+            const hay = `${item.title} ${item.author || ''} ${item.tag || ''} ${item.series || ''} ${item.shelf || ''} ${item.url || ''}`.toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
@@ -1495,14 +1513,74 @@
         }
 
         empty.classList.add('hidden');
-        grid.innerHTML = list.map((item) => {
+        const entries = [];
+        if (state.groupSeries) {
+          const seriesMap = new Map();
+          list.forEach((item) => {
+            const sName = (item.series || '').trim();
+            if (sName) {
+              if (!seriesMap.has(sName)) seriesMap.set(sName, []);
+              seriesMap.get(sName).push(item);
+            } else {
+              entries.push({ kind: 'book', item });
+            }
+          });
+          seriesMap.forEach((books, seriesName) => {
+            if (books.length > 1) {
+              books.sort((a, b) => (Number(a.volume) || 0) - (Number(b.volume) || 0) || (a.title || '').localeCompare(b.title || ''));
+              entries.unshift({ kind: 'series', seriesName, books });
+            } else {
+              entries.push({ kind: 'book', item: books[0] });
+            }
+          });
+        } else {
+          list.forEach((item) => entries.push({ kind: 'book', item }));
+        }
+
+        const badgeLabels = { pdf: 'PDF', epub: 'EPUB', cbz: 'CBZ', link: 'LINK' };
+        grid.innerHTML = entries.map((entry) => {
+          if (entry.kind === 'series') {
+            const rep = entry.books.find((b) => b.status === 'reading') || entry.books[0];
+            const finishedCount = entry.books.filter((b) => b.status === 'finished').length;
+            const avgPct = Math.round(entry.books.reduce((s, b) => s + computePercent(b), 0) / entry.books.length);
+            return `
+              <article class="surface border rounded-2xl p-4 flex gap-3.5 shadow-sm hover:shadow-md transition group series-stack-card">
+                <button type="button" data-series-name="${escapeHtml(entry.seriesName)}" class="w-20 h-28 rounded-xl overflow-hidden shrink-0 book-cover text-left focus:outline-none">
+                  ${renderCoverMarkup(rep, true)}
+                </button>
+                <div class="flex-1 min-w-0 flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-center justify-between gap-1.5 mb-1">
+                      <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded" style="background-color: var(--accent-soft); color: var(--accent);">SERIES · ${entry.books.length} VOLS</span>
+                    </div>
+                    <button type="button" data-series-name="${escapeHtml(entry.seriesName)}" class="text-left w-full focus:outline-none">
+                      <h3 class="font-serif-editorial text-base font-semibold text-main leading-snug line-clamp-2 group-hover:underline">${escapeHtml(entry.seriesName)}</h3>
+                      <p class="text-xs text-sub truncate mt-0.5">${escapeHtml(rep.author || `${finishedCount}/${entry.books.length} finished`)}</p>
+                    </button>
+                  </div>
+                  <div class="mt-3 space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px]">
+                      <span class="font-medium text-main truncate">${finishedCount} of ${entry.books.length} finished (${avgPct}%)</span>
+                    </div>
+                    <div class="h-1.5 w-full rounded-full subtle overflow-hidden">
+                      <div class="h-full rounded-full transition-all duration-300" style="width: ${avgPct}%; background-color: var(--accent);"></div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            `;
+          }
+
+          const item = entry.item;
           const pct = computePercent(item);
           const bmCount = (item.bookmarks && item.bookmarks.length) || 0;
           const statusBadge = item.status === 'finished'
             ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600">Finished</span>`
-            : item.tag
-              ? `<span class="text-[10px] font-medium px-2 py-0.5 rounded-md subtle text-sub truncate max-w-[100px]">${escapeHtml(item.tag)}</span>`
-              : '';
+            : item.offloaded
+              ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600">Notes Only</span>`
+              : item.tag
+                ? `<span class="text-[10px] font-medium px-2 py-0.5 rounded-md subtle text-sub truncate max-w-[100px]">${escapeHtml(item.tag)}</span>`
+                : '';
 
           return `
             <article class="surface border rounded-2xl p-4 flex gap-3.5 shadow-sm hover:shadow-md transition group">
@@ -1514,17 +1592,22 @@
                 <div>
                   <div class="flex items-center justify-between gap-1.5 mb-1">
                     <div class="flex items-center gap-1.5 min-w-0">
-                      <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded" style="background-color: var(--accent-soft); color: var(--accent);">${item.type === 'pdf' ? 'PDF' : 'LINK'}</span>
+                      <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded" style="background-color: var(--accent-soft); color: var(--accent);">${badgeLabels[item.type] || 'BOOK'}</span>
                       ${statusBadge}
                     </div>
-                    <button type="button" data-delete-id="${item.id}" title="Remove book" class="w-7 h-7 rounded-lg flex items-center justify-center text-muted-c hover:text-red-500 hover:bg-red-500/10 transition shrink-0">
-                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    </button>
+                    <div class="flex items-center gap-0.5 shrink-0">
+                      <button type="button" data-edit-id="${item.id}" title="Edit book details" class="w-7 h-7 rounded-lg flex items-center justify-center text-muted-c hover:text-main hover:bg-black/5 transition">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <button type="button" data-delete-id="${item.id}" title="Remove book" class="w-7 h-7 rounded-lg flex items-center justify-center text-muted-c hover:text-red-500 hover:bg-red-500/10 transition">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
                   </div>
 
                   <button type="button" data-open-id="${item.id}" class="text-left w-full focus:outline-none">
                     <h3 class="font-serif-editorial text-base font-semibold text-main leading-snug line-clamp-2 group-hover:underline">${escapeHtml(item.title)}</h3>
-                    <p class="text-xs text-sub truncate mt-0.5">${escapeHtml(item.author || (item.type === 'link' ? item.url : 'Local PDF'))}</p>
+                    <p class="text-xs text-sub truncate mt-0.5">${escapeHtml(item.author || (item.series ? `${item.series}${item.volume ? ' · Vol. ' + item.volume : ''}` : (item.type === 'link' ? item.url : `Local ${(item.type || 'file').toUpperCase()}`)))}</p>
                   </button>
                 </div>
 
@@ -1544,6 +1627,17 @@
 
         grid.querySelectorAll('[data-open-id]').forEach((el) => {
           el.addEventListener('click', () => openBook(el.getAttribute('data-open-id')));
+        });
+        grid.querySelectorAll('[data-edit-id]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (window.FolioVault) window.FolioVault.openEditBookModal(el.getAttribute('data-edit-id'));
+          });
+        });
+        grid.querySelectorAll('[data-series-name]').forEach((el) => {
+          el.addEventListener('click', () => {
+            if (window.FolioVault) window.FolioVault.openSeriesModal(el.getAttribute('data-series-name'));
+          });
         });
         grid.querySelectorAll('[data-delete-id]').forEach((el) => {
           el.addEventListener('click', (e) => {
@@ -1565,8 +1659,11 @@
         if (item.status === 'unread') item.status = 'reading';
         await dbPutItem(item);
 
-        if (item.type === 'pdf') {
+        if (item.type === 'pdf' || item.type === 'cbz') {
           await openPdfReader(item);
+        } else if (item.type === 'epub') {
+          if (window.FolioFormats) await window.FolioFormats.openEpubReader(item);
+          else showToast('EPUB module not loaded.');
         } else {
           openLinkReader(item);
         }
@@ -1697,6 +1794,14 @@
 
         const pct = computePercent(item);
         document.getElementById('pdfSaveStatus').textContent = `Saved · Page ${clamped} of ${pdfDoc.numPages} (${pct}%)`;
+        if (window.FolioVault) {
+          window.FolioVault.recordPagesRead(1);
+          window.FolioVault.updateNextVolumeBanner(item, clamped, pdfDoc.numPages);
+        }
+        if (window.FolioPdfTools) {
+          window.FolioPdfTools.highlightActiveThumb(clamped);
+          window.FolioPdfTools.redrawInkForCurrentPage();
+        }
       }
 
       function computePageScale(baseViewport, isDouble) {
@@ -1921,17 +2026,25 @@
 
         renderPdfBookmarks(item);
 
-        let buffer = null;
-          buffer = await dbGetBlob(item.id);
-          if (!buffer || !window.pdfjsLib) {
-            document.getElementById('pdfLoadingSpinner').classList.add('hidden');
-            showToast('PDF file not found locally. Please re-upload it.');
-            return;
-          }
+        const buffer = await dbGetBlob(item.id);
+        if (!buffer) {
+          document.getElementById('pdfLoadingSpinner').classList.add('hidden');
+          showToast(item.offloaded ? 'File binary was offloaded (notes kept). Re-upload to read.' : 'Book file not found locally. Please re-upload it.');
+          return;
+        }
+        if (item.type === 'pdf' && !window.pdfjsLib) {
+          document.getElementById('pdfLoadingSpinner').classList.add('hidden');
+          showToast('PDF engine not loaded yet.');
+          return;
+        }
 
         try {
+          if (item.type === 'cbz') {
+            pdfDoc = await window.FolioFormats.createCbzVirtualDoc(buffer);
+          } else {
             const dataCopy = new Uint8Array(buffer.slice(0));
             pdfDoc = await window.pdfjsLib.getDocument({ data: dataCopy }).promise;
+          }
 
           if (pdfDoc.numPages !== item.totalPages) {
             item.totalPages = pdfDoc.numPages;
@@ -1944,14 +2057,28 @@
           document.getElementById('pdfPageInput').max = pdfDoc.numPages;
           document.getElementById('pdfTotalPagesLabel').textContent = pdfDoc.numPages;
 
+          if (window.FolioPdfTools) {
+            window.FolioPdfTools.resetSearchCache();
+            window.FolioPdfTools.clearThumbScrubber();
+            window.FolioPdfTools.applyVisualFilters();
+            window.FolioPdfTools.loadPdfOutline(pdfDoc);
+            window.FolioPdfTools.renderHighlights(item);
+          }
+          if (window.FolioVault) {
+            window.FolioVault.startReadingTimer();
+            window.FolioVault.updateNextVolumeBanner(item, startPage, pdfDoc.numPages);
+          }
+
           await renderActiveReaderMode(startPage);
+          if (window.FolioPdfTools) {
+            setTimeout(() => {
+              window.FolioPdfTools.syncInkCanvasSize();
+              window.FolioPdfTools.redrawInkForCurrentPage();
+            }, 120);
+          }
         } catch (err) {
           document.getElementById('pdfLoadingSpinner').classList.add('hidden');
-          if (remoteUrl) {
-            document.getElementById('pdfReaderView').classList.add('hidden');
-            throw err;
-          }
-          showToast('Could not render this PDF file.');
+          showToast('Could not render this file.');
         }
       }
 
@@ -2015,7 +2142,16 @@
         document.getElementById('pdfReaderView').classList.add('hidden');
         document.getElementById('pdfNotesDrawer').classList.add('hidden');
         document.getElementById('pdfReaderSettingsDrawer').classList.add('hidden');
+        const toolsD = document.getElementById('pdfToolsDrawer');
+        if (toolsD) toolsD.classList.add('hidden');
+        const thBar = document.getElementById('pdfThumbScrubberBar');
+        if (thBar) thBar.classList.add('hidden');
+        const nvBar = document.getElementById('nextVolumeBanner');
+        if (nvBar) nvBar.classList.add('hidden');
+        if (window.FolioPdfTools) window.FolioPdfTools.setInkMode(false);
+        if (window.FolioVault) window.FolioVault.stopReadingTimer();
         setHudVisible(true);
+        if (pdfDoc && typeof pdfDoc.destroy === 'function') { try { pdfDoc.destroy(); } catch (e) {} }
         pdfDoc = null;
         state.activeBookId = null;
         renderLibrary();
@@ -2268,48 +2404,73 @@
           if (file) handlePdfFileSelected(file);
         });
 
+        function detectBookFileType(file) {
+          const n = (file.name || '').toLowerCase();
+          if (n.endsWith('.pdf') || file.type === 'application/pdf') return 'pdf';
+          if (n.endsWith('.epub') || file.type === 'application/epub+zip') return 'epub';
+          if (n.endsWith('.cbz') || n.endsWith('.zip') || file.type === 'application/zip') return 'cbz';
+          return null;
+        }
+
         function handlePdfFileSelected(file) {
-          if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-            showToast('Please choose a valid PDF file.');
+          const kind = detectBookFileType(file);
+          if (!kind) {
+            showToast('Please choose a PDF, EPUB, or CBZ/ZIP file.');
             return;
           }
           state.selectedPdfFile = file;
-          document.getElementById('pdfFileNameLabel').textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+          document.getElementById('pdfFileNameLabel').textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB · ${kind.toUpperCase()})`;
           const titleEl = document.getElementById('pdfTitleInput');
           if (!titleEl.value.trim()) {
-            titleEl.value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
+            titleEl.value = file.name.replace(/\.(pdf|epub|cbz|zip)$/i, '').replace(/[_-]+/g, ' ');
           }
         }
 
-        // Submit PDF
+        // Submit PDF / EPUB / CBZ
         document.getElementById('addPdfForm').addEventListener('submit', async (e) => {
           e.preventDefault();
           if (!state.selectedPdfFile) {
-            showToast('Please select a PDF file first.');
+            showToast('Please select a file first.');
             return;
           }
+          const kind = detectBookFileType(state.selectedPdfFile) || 'pdf';
           const submitBtn = document.getElementById('submitPdfBtn');
           submitBtn.disabled = true;
-          submitBtn.textContent = 'Saving PDF...';
+          submitBtn.textContent = `Saving ${kind.toUpperCase()}...`;
 
           try {
             const arrayBuffer = await state.selectedPdfFile.arrayBuffer();
-            const meta = await generatePdfThumbnailAndCount(arrayBuffer);
+            let meta = { totalPages: 1, thumbnailDataUrl: '' };
+            if (kind === 'pdf') {
+              meta = await generatePdfThumbnailAndCount(arrayBuffer);
+            } else if (kind === 'epub' && window.FolioFormats) {
+              meta = await window.FolioFormats.extractEpubMetadata(arrayBuffer);
+            } else if (kind === 'cbz' && window.FolioFormats) {
+              meta = await window.FolioFormats.extractCbzMetadata(arrayBuffer);
+            }
             const id = generateId();
+            const shelfEl = document.getElementById('pdfShelfInput');
+            const seriesEl = document.getElementById('pdfSeriesInput');
+            const volEl = document.getElementById('pdfVolumeInput');
             const item = {
               id,
-              type: 'pdf',
-              title: document.getElementById('pdfTitleInput').value.trim() || state.selectedPdfFile.name,
-              author: document.getElementById('pdfAuthorInput').value.trim(),
+              type: kind,
+              title: document.getElementById('pdfTitleInput').value.trim() || meta.title || state.selectedPdfFile.name,
+              author: document.getElementById('pdfAuthorInput').value.trim() || meta.author || '',
               tag: document.getElementById('pdfTagInput').value.trim(),
+              shelf: shelfEl ? shelfEl.value.trim() : '',
+              series: seriesEl ? seriesEl.value.trim() : '',
+              volume: volEl && volEl.value ? Number(volEl.value) : null,
               url: '',
               coverIndex: state.items.length % COVER_PALETTES.length,
-              thumbnailDataUrl: meta.thumbnailDataUrl,
+              thumbnailDataUrl: meta.thumbnailDataUrl || '',
               currentPage: 1,
-              totalPages: meta.totalPages,
-              unitLabel: 'Page',
+              totalPages: meta.totalPages || 1,
+              unitLabel: kind === 'epub' ? 'Chapter' : 'Page',
               status: 'unread',
               bookmarks: [],
+              highlights: [],
+              ink: {},
               notes: '',
               addedAt: Date.now(),
               lastReadAt: Date.now(),
@@ -2322,12 +2483,12 @@
 
             document.getElementById('addBookModal').classList.add('hidden');
             renderLibrary();
-            showToast(`Saved "${item.title}" (${item.totalPages} pages)`);
+            showToast(`Saved "${item.title}" (${item.totalPages} ${kind === 'epub' ? 'chapters' : 'pages'})`);
           } catch (err) {
-            showToast('Failed to save PDF. Please try again.');
+            showToast(`Failed to save ${kind.toUpperCase()}. Please try again.`);
           } finally {
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Save PDF';
+            submitBtn.textContent = 'Save Book';
           }
         });
 
@@ -2776,7 +2937,37 @@
         state.items = await dbGetAllItems();
         await seedStarterItemsIfEmpty();
 
+        if (window.FolioV2UI) window.FolioV2UI.inject();
+        window.FolioApp = {
+          state,
+          dbPutItem,
+          dbGetBlob,
+          dbPutBlob,
+          dbDeleteBlob,
+          renderLibrary,
+          openBook,
+          showToast,
+          escapeHtml,
+          refreshIcons,
+          renderCoverMarkup,
+          computePercent,
+          formatProgressLabel,
+          generateId,
+          saveSettings: () => safeWriteStorage(SETTINGS_KEY, state.settings),
+          getPdfDoc: () => pdfDoc,
+          getActiveBook: () => state.items.find((x) => x.id === state.activeBookId) || null,
+          getCurrentPage: () => pdfCurrentPage,
+          getPdfScale: () => pdfScale,
+          setPdfScale: (s) => { pdfScale = s; },
+          goToPdfPage,
+          renderActiveReaderMode,
+          syncReaderSettingsUI
+        };
+
         bindEvents();
+        if (window.FolioVault) window.FolioVault.init();
+        if (window.FolioFormats) window.FolioFormats.init();
+        if (window.FolioPdfTools) window.FolioPdfTools.init();
         updatePinUI();
         renderLibrary();
 
@@ -2800,5 +2991,9 @@
       window.addEventListener('DOMContentLoaded', init);
     })();
   </script>
+  <script src="./folio-v2-ui.js"></script>
+  <script src="./folio-vault.js"></script>
+  <script src="./folio-formats.js"></script>
+  <script src="./folio-pdf-tools.js"></script>
 </body>
 </html>
