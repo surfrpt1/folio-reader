@@ -474,6 +474,8 @@
     document.getElementById('epubSettingsDrawer').classList.add('hidden');
     document.getElementById('libraryView').classList.remove('hidden');
     if (window.FolioVault) window.FolioVault.stopReadingTimer();
+    if (window.FolioTTS) window.FolioTTS.close();
+    if (window.FolioV3Study) window.FolioV3Study.hideRuler();
     if (app) app.renderLibrary();
   }
 
