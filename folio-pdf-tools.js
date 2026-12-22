@@ -373,7 +373,6 @@
     let pinchStartDist = 0;
     let pinchActive = false;
     let pinchRatio = 1;
-    let lastTapTime = 0;
 
     function getTouchDist(touches) {
       const dx = touches[0].clientX - touches[1].clientX;
@@ -420,20 +419,6 @@
         return;
       }
 
-      // Double-tap smart zoom (Single/Double/Strip)
-      if (!inkActive && e.changedTouches.length === 1 && e.touches.length === 0) {
-        const now = Date.now();
-        if (now - lastTapTime < 280) {
-          lastTapTime = 0;
-          const app = getApp();
-          if (app) {
-            const cur = app.getPdfScale();
-            app.setPdfScale(cur > 1.25 ? 1.0 : 1.7);
-          }
-        } else {
-          lastTapTime = now;
-        }
-      }
     }, { passive: true });
   }
 
@@ -551,9 +536,24 @@
       ];
     }
 
+    ['click', 'touchstart', 'touchmove', 'touchend'].forEach((evtName) => {
+      inkCanvas.addEventListener(evtName, (e) => {
+        if (!inkActive) return;
+        e.stopPropagation();
+        if (evtName !== 'click') e.preventDefault();
+      }, { passive: false });
+    });
+
+    const inkToolbar = document.getElementById('pdfInkToolbar');
+    if (inkToolbar) {
+      ['click', 'pointerdown', 'touchstart', 'touchend'].forEach((evtName) => {
+        inkToolbar.addEventListener(evtName, (e) => e.stopPropagation());
+      });
+    }
+
     inkCanvas.addEventListener('pointerdown', (e) => {
       if (!inkActive) return;
-      e.preventDefault();
+      e.preventDefault(); e.stopPropagation();
       inkCanvas.setPointerCapture(e.pointerId);
       const pt = getNormPt(e);
 
@@ -578,7 +578,7 @@
 
     inkCanvas.addEventListener('pointermove', (e) => {
       if (!inkActive || !inkDrawing || !activeStroke) return;
-      e.preventDefault();
+      e.preventDefault(); e.stopPropagation();
       const pt = getNormPt(e);
       activeStroke.points.push(pt);
       redrawInkForCurrentPage();
@@ -779,6 +779,7 @@
     highlightActiveThumb,
     syncInkCanvasSize,
     redrawInkForCurrentPage,
-    setInkMode
+    setInkMode,
+    isInkActive: () => inkActive
   };
 })();
