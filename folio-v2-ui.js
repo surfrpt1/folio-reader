@@ -9,6 +9,7 @@
     const style = document.createElement('style');
     style.id = 'folioV2Style';
     style.textContent = `
+      html, body { touch-action: manipulation; }
       .smart-dark-warm canvas {
         filter: invert(0.9) hue-rotate(180deg) sepia(0.14) contrast(0.95) !important;
       }
