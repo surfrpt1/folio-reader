@@ -54,6 +54,120 @@
     }
     return out;
   }
+  async function inflateRawBytes(compBytes) {
+    if (typeof DecompressionStream === 'undefined') {
+      throw new Error('DecompressionStream unavailable for fallback unzip');
+    }
+    const ds = new DecompressionStream('deflate-raw');
+    const writer = ds.writable.getWriter();
+    writer.write(compBytes);
+    writer.close();
+    const out = await new Response(ds.readable).arrayBuffer();
+    return new Uint8Array(out);
+  }
+
+  function makeZipEntryShim(name, method, compBytes, isDir) {
+    let decodedCache = null;
+    const getBytes = async () => {
+      if (decodedCache) return decodedCache;
+      if (isDir) { decodedCache = new Uint8Array(0); return decodedCache; }
+      if (method === 0) decodedCache = compBytes;
+      else if (method === 8) decodedCache = await inflateRawBytes(compBytes);
+      else throw new Error(`Unsupported ZIP compression method ${method} for ${name}`);
+      return decodedCache;
+    };
+    return {
+      name,
+      dir: !!isDir,
+      async async(type) {
+        const u8 = await getBytes();
+        if (type === 'string') return new TextDecoder('utf-8').decode(u8);
+        if (type === 'uint8array') return u8;
+        if (type === 'arraybuffer') return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength);
+        if (type === 'blob') return new Blob([u8]);
+        return u8;
+      }
+    };
+  }
+
+  function parseZipByLocalHeaders(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const decoder = new TextDecoder('utf-8');
+    const files = {};
+    let pos = 0;
+
+    while (pos + 30 <= bytes.length) {
+      const sig = view.getUint32(pos, true);
+      if (sig === 0x02014b50 || sig === 0x06054b50) break; // reached central dir or EOCD
+      if (sig !== 0x04034b50) {
+        // Scan forward for next local file header
+        let found = -1;
+        for (let i = pos + 1; i + 30 <= bytes.length; i++) {
+          if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x03 && bytes[i + 3] === 0x04) {
+            found = i;
+            break;
+          }
+        }
+        if (found < 0) break;
+        pos = found;
+        continue;
+      }
+
+      const flags = view.getUint16(pos + 6, true);
+      const method = view.getUint16(pos + 8, true);
+      let compSize = view.getUint32(pos + 18, true);
+      const nameLen = view.getUint16(pos + 26, true);
+      const extraLen = view.getUint16(pos + 28, true);
+      const nameStart = pos + 30;
+      const dataStart = nameStart + nameLen + extraLen;
+      if (dataStart > bytes.length) break;
+
+      const name = decoder.decode(bytes.subarray(nameStart, nameStart + nameLen));
+      const isDir = name.endsWith('/');
+      let dataEnd = dataStart + compSize;
+
+      // If data descriptor bit is set or compSize is 0 for a non-empty non-dir file, scan for next ZIP signature
+      if (!isDir && ((flags & 0x08) !== 0 || compSize === 0)) {
+        let nextSigPos = bytes.length;
+        for (let i = dataStart; i + 4 <= bytes.length; i++) {
+          if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b) {
+            const b2 = bytes[i + 2];
+            const b3 = bytes[i + 3];
+            if ((b2 === 0x07 && b3 === 0x08) || (b2 === 0x03 && b3 === 0x04) || (b2 === 0x01 && b3 === 0x02) || (b2 === 0x05 && b3 === 0x06)) {
+              nextSigPos = i;
+              break;
+            }
+          }
+        }
+        dataEnd = nextSigPos;
+        const compBytes = bytes.subarray(dataStart, dataEnd);
+        files[name] = makeZipEntryShim(name, method, compBytes, isDir);
+        if (dataEnd + 4 <= bytes.length && view.getUint32(dataEnd, true) === 0x08074b50) {
+          pos = dataEnd + 16;
+        } else {
+          pos = dataEnd;
+        }
+      } else {
+        if (dataEnd > bytes.length) {
+          // Truncated final entry: still keep earlier valid entries
+          break;
+        }
+        const compBytes = bytes.subarray(dataStart, dataEnd);
+        files[name] = makeZipEntryShim(name, method, compBytes, isDir);
+        pos = dataEnd;
+      }
+    }
+
+    const entryCount = Object.keys(files).length;
+    if (entryCount === 0) throw new Error('No ZIP entries found via local headers');
+
+    return {
+      files,
+      file(path) {
+        return files[path] || null;
+      }
+    };
+  }
   async function loadZipResilient(arrayBuffer) {
     if (typeof window.JSZip === 'undefined') throw new Error('JSZip not loaded');
     const bytes = arrayBuffer instanceof Uint8Array ? arrayBuffer : new Uint8Array(arrayBuffer);
@@ -93,6 +207,12 @@
         try {
           return await window.JSZip.loadAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), { checkCRC32: false });
         } catch (e) {}
+        // Fallback: parse sequentially via Local File Headers (handles missing/truncated central directory)
+        try {
+          return parseZipByLocalHeaders(bytes);
+        } catch (localErr) {
+          console.warn('Local header ZIP fallback failed:', localErr);
+        }
       }
 
       // Also check if an Apple Books / iOS file is actually gzip/bplist or truncated
