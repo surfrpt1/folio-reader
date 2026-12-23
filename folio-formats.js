@@ -54,7 +54,51 @@
     }
     return out;
   }
+  async function loadZipResilient(arrayBuffer) {
+    if (typeof window.JSZip === 'undefined') throw new Error('JSZip not loaded');
+    const bytes = arrayBuffer instanceof Uint8Array ? arrayBuffer : new Uint8Array(arrayBuffer);
+    if (!bytes || bytes.length < 4) {
+      throw new Error(`File is empty or too small (${bytes ? bytes.length : 0} bytes)`);
+    }
+    try {
+      return await window.JSZip.loadAsync(bytes);
+    } catch (firstErr) {
+      // Check if file is actually HTML/text (e.g. a saved web page or redirect)
+      const headAscii = Array.from(bytes.slice(0, 16))
+        .map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : '.'))
+        .join('');
+      const headHex = Array.from(bytes.slice(0, 4))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
 
+      if (/<!doctype|<html|<\?xml/i.test(headAscii)) {
+        throw new Error('File looks like an HTML/XML page, not an EPUB archive');
+      }
+
+      // If it starts with PK header, try trimming trailing bytes after the last EOCD signature (50 4B 05 06)
+      if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+        const searchStart = Math.max(0, bytes.length - 131072);
+        for (let i = bytes.length - 22; i >= searchStart; i--) {
+          if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x05 && bytes[i + 3] === 0x06) {
+            const commentLen = bytes[i + 20] | (bytes[i + 21] << 8);
+            const end = i + 22 + commentLen;
+            if (end <= bytes.length) {
+              try {
+                return await window.JSZip.loadAsync(bytes.subarray(0, end));
+              } catch (e) {}
+            }
+          }
+        }
+        // Fallback: try non-contiguous / checkCRC32: false
+        try {
+          return await window.JSZip.loadAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), { checkCRC32: false });
+        } catch (e) {}
+      }
+
+      // Also check if an Apple Books / iOS file is actually gzip/bplist or truncated
+      throw new Error(`${firstErr.message} [size=${bytes.length}, head=${headHex}]`);
+    }
+  }
   function blobToResizedDataUrl(blob, maxW = 300, maxH = 420) {
     return new Promise((resolve) => {
       const url = URL.createObjectURL(blob);
@@ -84,7 +128,7 @@
   // ==================== CBZ / ZIP COMIC & MANGA SUPPORT ====================
   async function extractCbzMetadata(arrayBuffer) {
     if (typeof window.JSZip === 'undefined') throw new Error('JSZip not loaded');
-    const zip = await window.JSZip.loadAsync(arrayBuffer);
+    const zip = await loadZipResilient(arrayBuffer);
     const entries = Object.values(zip.files)
       .filter((f) => !f.dir && !f.name.startsWith('__MACOSX/') && !f.name.split('/').pop().startsWith('.') && IMG_EXT_RE.test(f.name))
       .sort((a, b) => naturalCollator.compare(a.name, b.name));
@@ -105,7 +149,7 @@
 
   async function createCbzVirtualDoc(arrayBuffer) {
     if (typeof window.JSZip === 'undefined') throw new Error('JSZip not loaded');
-    const zip = await window.JSZip.loadAsync(arrayBuffer);
+    const zip = await loadZipResilient(arrayBuffer);
     const entries = Object.values(zip.files)
       .filter((f) => !f.dir && !f.name.startsWith('__MACOSX/') && !f.name.split('/').pop().startsWith('.') && IMG_EXT_RE.test(f.name))
       .sort((a, b) => naturalCollator.compare(a.name, b.name));
@@ -172,7 +216,7 @@
   // ==================== EPUB PARSER & READER ====================
   async function parseEpubArchive(arrayBuffer) {
     if (typeof window.JSZip === 'undefined') throw new Error('JSZip not loaded');
-    const zip = await window.JSZip.loadAsync(arrayBuffer);
+    const zip = await loadZipResilient(arrayBuffer);
     const parser = new DOMParser();
 
     let opfPath = null;
