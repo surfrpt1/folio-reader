@@ -160,7 +160,7 @@
 
     const entryCount = Object.keys(files).length;
     if (entryCount === 0) throw new Error('No ZIP entries found via local headers');
-
+    console.log('Folio v3.5 local-header entries:', entryCount);
     return {
       files,
       file(path) {
@@ -208,15 +208,18 @@
           return await window.JSZip.loadAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), { checkCRC32: false });
         } catch (e) {}
         // Fallback: parse sequentially via Local File Headers (handles missing/truncated central directory)
+        let localErrMsg = '';
         try {
           return parseZipByLocalHeaders(bytes);
         } catch (localErr) {
           console.warn('Local header ZIP fallback failed:', localErr);
+          localErrMsg = localErr && localErr.message ? localErr.message : String(localErr);
         }
+        throw new Error(`${firstErr.message} [v3.5, size=${bytes.length}, head=${headHex}, localErr=${localErrMsg}]`);
       }
 
       // Also check if an Apple Books / iOS file is actually gzip/bplist or truncated
-      throw new Error(`${firstErr.message} [size=${bytes.length}, head=${headHex}]`);
+      throw new Error(`${firstErr.message} [v3.5, size=${bytes.length}, head=${headHex}]`);
     }
   }
   function blobToResizedDataUrl(blob, maxW = 300, maxH = 420) {
