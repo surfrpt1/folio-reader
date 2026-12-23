@@ -1,4 +1,4 @@
-const CACHE_NAME = 'folio-reader-v3.4';
+const CACHE_NAME = 'folio-reader-v3.5';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -52,7 +52,9 @@ self.addEventListener('fetch', (event) => {
     })());
     return;
   }
-
+  const url = new URL(req.url);
+  if (url.origin === self.location.origin && (url.pathname.endsWith('.html') || url.pathname.endsWith('.js'))) { event.respondWith((async () => { try { const fresh = await fetch(req); if (fresh && fresh.ok) { const cache = await caches.open(CACHE_NAME); await cache.put(req, fresh.clone()); } return fresh; } catch (e) { return (await caches.match(req)) || new Response('', { status: 503 }); } })()); return; }
+  
   event.respondWith((async () => {
     const cached = await caches.match(req);
     if (cached) {
