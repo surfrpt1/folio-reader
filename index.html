@@ -752,9 +752,9 @@
       <!-- PDF Upload Form -->
       <form id="addPdfForm" class="p-5 space-y-4">
         <div id="pdfDropZone" class="border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition hover:opacity-90" style="border-color: var(--border-color); background-color: var(--bg-subtle);">
-          <input id="pdfFileInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+          <input id="pdfFileInput" type="file" accept=".pdf,.epub,.cbz,.zip,application/pdf,application/epub+zip,application/zip,application/x-cbz,application/octet-stream" class="hidden" />
           <i data-lucide="upload-cloud" class="w-8 h-8 mx-auto mb-2 text-muted-c"></i>
-          <p id="pdfFileNameLabel" class="text-sm font-medium text-main">Tap to choose a PDF from iPad Files or Computer</p>
+          <p id="pdfFileNameLabel" class="text-sm font-medium text-main">Tap to choose a PDF, EPUB, or CBZ/ZIP from iPad Files or Computer</p>
           <p class="text-xs text-muted-c mt-1">Stored privately in your browser's local database</p>
         </div>
 
@@ -777,7 +777,7 @@
         <div class="flex items-center justify-end gap-2 pt-2">
           <button type="button" id="cancelPdfBtn" class="h-10 px-4 rounded-xl subtle text-sm font-medium text-sub">Cancel</button>
           <button id="submitPdfBtn" type="submit" class="h-10 px-5 rounded-xl btn-accent text-sm font-semibold flex items-center gap-2">
-            <span>Save PDF</span>
+            <span>Save Book</span>
           </button>
         </div>
       </form>
@@ -818,7 +818,7 @@
             <input id="linkTagAddInput" type="text" placeholder="Web Book" class="w-full h-10 px-3 rounded-xl surface border text-sm text-main focus:outline-none" />
           </div>
         </div>
-<div id="pdfCorsFallbackBox" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 space-y-2"><p class="text-xs text-main">This site blocks automatic PDF import. Download it once, then import it directly:</p><div class="flex flex-wrap items-center gap-2"><a id="corsDownloadLink" href="#" target="_blank" rel="noopener noreferrer" class="h-8 px-3 inline-flex items-center rounded-lg subtle border text-xs font-medium text-main">1. Download PDF</a><button id="corsPickFileBtn" type="button" class="h-8 px-3 rounded-lg btn-accent text-xs font-semibold">2. Import Downloaded PDF</button><input id="corsPdfFileInput" type="file" accept="application/pdf,.pdf" class="hidden" /><button id="corsSaveAsLinkBtn" type="button" class="h-8 px-2.5 rounded-lg text-xs text-sub underline">Save as web link instead</button></div></div>
+<div id="pdfCorsFallbackBox" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 space-y-2"><p class="text-xs text-main">This site blocks automatic PDF import. Download it once, then import it directly:</p><div class="flex flex-wrap items-center gap-2"><a id="corsDownloadLink" href="#" target="_blank" rel="noopener noreferrer" class="h-8 px-3 inline-flex items-center rounded-lg subtle border text-xs font-medium text-main">1. Download PDF</a><button id="corsPickFileBtn" type="button" class="h-8 px-3 rounded-lg btn-accent text-xs font-semibold">2. Import Downloaded PDF</button><input id="corsPdfFileInput" type="file" accept=".pdf,.epub,.cbz,.zip,application/pdf,application/epub+zip,application/zip,application/x-cbz,application/octet-stream" class="hidden" /><button id="corsSaveAsLinkBtn" type="button" class="h-8 px-2.5 rounded-lg text-xs text-sub underline">Save as web link instead</button></div></div>
         <div class="flex items-center justify-end gap-2 pt-2">
           <button type="button" id="cancelLinkBtn" class="h-10 px-4 rounded-xl subtle text-sm font-medium text-sub">Cancel</button>
           <button type="submit" class="h-10 px-5 rounded-xl btn-accent text-sm font-semibold">Save Link</button>
@@ -2368,7 +2368,7 @@
           state.selectedPdfFile = null;
           document.getElementById('addPdfForm').reset();
           document.getElementById('addLinkForm').reset(); document.getElementById('pdfCorsFallbackBox')?.classList.add('hidden');
-          document.getElementById('pdfFileNameLabel').textContent = 'Tap to choose a PDF from iPad Files or Computer';
+          document.getElementById('pdfFileNameLabel').textContent = 'Tap to choose a PDF, EPUB, or CBZ/ZIP from iPad Files or Computer';
           setAddModalTab('pdf');
           document.getElementById('addBookModal').classList.remove('hidden');
         };
@@ -2489,7 +2489,8 @@
             renderLibrary();
             showToast(`Saved "${item.title}" (${item.totalPages} ${kind === 'epub' ? 'chapters' : 'pages'})`);
           } catch (err) {
-            showToast(`Failed to save ${kind.toUpperCase()}. Please try again.`);
+            console.error('Book import failed:', err);
+        showToast(`Failed to save ${kind.toUpperCase()}: ${err && err.message ? err.message : 'Please try again.'}`);
           } finally {
             submitBtn.disabled = false;
             submitBtn.textContent = 'Save Book';
