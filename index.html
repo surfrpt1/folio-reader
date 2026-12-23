@@ -2443,7 +2443,12 @@
           submitBtn.textContent = `Saving ${kind.toUpperCase()}...`;
 
           try {
-            const arrayBuffer = await state.selectedPdfFile.arrayBuffer();
+            const arrayBuffer = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result);
+              reader.onerror = () => reject(reader.error || new Error('Could not read file'));
+              reader.readAsArrayBuffer(state.selectedPdfFile);
+            });
             let meta = { totalPages: 1, thumbnailDataUrl: '' };
             if (kind === 'pdf') {
               meta = await generatePdfThumbnailAndCount(arrayBuffer);
