@@ -1,4 +1,4 @@
-const CACHE_NAME = 'folio-reader-v3.3';
+const CACHE_NAME = 'folio-reader-v3.4';
 const CORE_ASSETS = [
   './',
   './index.html',
